@@ -141,6 +141,12 @@ nav.abas button.on{color:var(--azul);box-shadow:inset 0 3px 0 var(--sol)}
       <div class="small" id="filaTxt" style="margin-top:6px"></div>
     </section>
 
+    <section class="card" id="cardLembrete">
+      <h2>Lembretes de ponto</h2>
+      <p class="small" style="margin-top:0" id="lemTxt">Receba um aviso no horário de cada marcação e um lembrete se esquecer de bater o ponto.</p>
+      <button class="sec" id="btnLembrete">Ativar lembretes</button>
+    </section>
+
     <p class="small">Sem internet a marcação fica guardada no celular e é enviada sozinha quando o sinal voltar. Foto e localização são registradas só no momento da marcação.</p>
     <p class="small"><a href="#" id="lnkAdmin">Administrador: cadastrar obra</a></p>
 
@@ -709,6 +715,39 @@ async function carregarHolerites() {
     d.append(el('span', 'Competência ' + h.comp), b); L.append(d);
   });
 }
+
+/* ---------- lembretes (notificação push via Firebase Cloud Messaging) ---------- */
+const FB = { apiKey: 'AIzaSyDIf1ZbL5BvDkM04Mu3cazMP2LhoRcw8oo', authDomain: 'ponto-jcm.firebaseapp.com', projectId: 'ponto-jcm',
+  storageBucket: 'ponto-jcm.firebasestorage.app', messagingSenderId: '934593037430', appId: '1:934593037430:web:c0df64793187ec4746cb57' };
+const VAPID = 'BJMNP7-3ESDtB-K4WN3obp2Cz6PDSOff9TpjN2tl_BCUqzxr8QYIv_r-DRgvcdYNhBUpxuIcYfhSgCH7ZccVLAU';
+function carregarScript(src) { return new Promise((ok, erro) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = erro; document.head.append(s); }); }
+function estadoLembrete() {
+  const suporta = 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window;
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (!suporta) { $('lemTxt').textContent = standalone ? 'Este celular não suporta notificações.' : 'Instale o app na tela inicial para receber lembretes (no iPhone é obrigatório).'; $('btnLembrete').classList.add('hide'); return; }
+  if (Notification.permission === 'granted' && S.fcmOk) { $('lemTxt').textContent = 'Lembretes ativados neste celular.'; $('btnLembrete').textContent = 'Reativar lembretes'; }
+  else if (Notification.permission === 'denied') { $('lemTxt').textContent = 'Notificações bloqueadas. Libere nas configurações do celular para este app.'; }
+}
+async function ativarLembretes() {
+  try {
+    $('btnLembrete').disabled = true; $('lemTxt').textContent = 'Ativando…';
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { $('lemTxt').textContent = 'Permissão negada. Libere as notificações nas configurações do celular.'; return; }
+    await carregarScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
+    await carregarScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
+    if (!firebase.apps.length) firebase.initializeApp(FB);
+    const reg = await navigator.serviceWorker.ready;
+    const fcm = await firebase.messaging().getToken({ vapidKey: VAPID, serviceWorkerRegistration: reg });
+    if (!fcm) throw new Error('sem token');
+    const r = await api('pushToken', { token: S.token, fcm }, 20000);
+    if (!r || !r.ok) { $('lemTxt').textContent = r ? r.msg : 'Sem internet. Tente de novo com sinal.'; return; }
+    S.fcmOk = true; salvar();
+    $('lemTxt').textContent = 'Lembretes ativados neste celular.'; $('btnLembrete').textContent = 'Reativar lembretes';
+  } catch (e) { $('lemTxt').textContent = 'Não foi possível ativar: ' + e.message; }
+  finally { $('btnLembrete').disabled = false; }
+}
+$('btnLembrete').addEventListener('click', ativarLembretes);
+estadoLembrete();
 
 /* ---------- inicialização ---------- */
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

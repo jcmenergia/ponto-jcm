@@ -1,6 +1,6 @@
 // Ponto JCM — guarda o app no celular para abrir sem internet.
 // Ao publicar uma versão nova do index.html, troque o número abaixo.
-const CACHE = 'ponto-jcm-v3';
+const CACHE = 'ponto-jcm-v4';
 const ARQUIVOS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './logo.png'];
 
 self.addEventListener('install', e => {
@@ -23,4 +23,21 @@ self.addEventListener('fetch', e => {
       .then(r => { const copia = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copia)); return r; })
       .catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('./index.html')))
   );
+});
+
+// Lembretes de ponto: mensagem do Firebase Cloud Messaging (dados: title, body)
+self.addEventListener('push', e => {
+  let d = {};
+  try { const p = e.data ? e.data.json() : {}; d = p.data || p.notification || p; } catch (x) { d = { body: e.data && e.data.text() }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Ponto JCM', {
+    body: d.body || 'Hora de bater o ponto.', icon: './icon-192.png', badge: './icon-192.png',
+    vibrate: [400, 150, 400, 150, 800], tag: 'ponto-jcm', renotify: true, requireInteraction: true, data: { url: './index.html' }
+  }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => {
+    const w = ws.find(c => c.url.indexOf(self.registration.scope) === 0);
+    return w ? w.focus() : clients.openWindow('./index.html');
+  }));
 });
