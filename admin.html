@@ -72,6 +72,8 @@ button.prim{background:var(--verde);color:#fff}button.perigo{background:#fdecea;
       <button type="button" data-t="obras">Obras</button>
       <button type="button" data-t="equipe">Equipe</button>
       <button type="button" data-t="espelho">Espelho</button>
+      <button type="button" data-t="alertas">Alertas<span class="n hide" id="nAl"></span></button>
+      <button type="button" data-t="fechamento">Fechamento</button>
     </nav>
 
     <!-- HOJE -->
@@ -80,6 +82,7 @@ button.prim{background:var(--verde);color:#fff}button.perigo{background:#fdecea;
         <button class="kpi" type="button" data-ir="pontos"><b id="kSusp">–</b><span class="small">Marcações suspeitas</span></button>
         <button class="kpi" type="button" data-ir="ajustes"><b id="kAj">–</b><span class="small">Pedidos de ajuste</span></button>
         <button class="kpi" type="button" data-ir="atestados"><b id="kAte">–</b><span class="small">Atestados pendentes</span></button>
+        <button class="kpi" type="button" data-ir="alertas"><b id="kAl">–</b><span class="small">Alertas de jornada (7 dias)</span></button>
         <button class="kpi" type="button" data-ir="obras"><b id="kObras">–</b><span class="small">Obras ativas</span></button>
       </div>
       <section class="card"><h2 id="hojeTit">Equipe hoje</h2><div class="lista" id="hojeLista"><span class="small">Carregando…</span></div>
@@ -161,6 +164,32 @@ button.prim{background:var(--verde);color:#fff}button.perigo{background:#fdecea;
         <div id="eRes" style="margin-top:10px"></div><div class="tabela" id="eTab"></div><div id="eMsg"></div>
       </section>
     </div>
+
+    <!-- ALERTAS -->
+    <div data-aba="alertas" class="hide">
+      <section class="card"><h2>Alertas de jornada (CLT)</h2>
+        <div class="filtros"><div><label for="alMes">Mês</label><input id="alMes" type="month"></div>
+          <div><label for="alColab">Colaborador</label><select id="alColab"></select></div>
+          <div><button class="prim" type="button" id="btnAl" style="width:100%">Ver</button></div></div>
+        <p class="small">Intervalo de almoço fora de 1 h a 2 h, descanso menor que 11 h entre jornadas, hora extra acima de 2 h no dia, 7 dias seguidos sem folga e dia com marcação faltando.</p>
+        <div class="lista" id="alLista"></div></section>
+    </div>
+
+    <!-- FECHAMENTO -->
+    <div data-aba="fechamento" class="hide">
+      <section class="card"><h2>Fechamento do mês para o contador</h2>
+        <div class="filtros"><div><label for="fMes">Mês</label><input id="fMes" type="month"></div>
+          <div><button class="prim" type="button" id="btnFech" style="width:100%">Ver resumo</button></div>
+          <div><button type="button" id="btnFechPdf" style="width:100%">Baixar PDF</button></div>
+          <div><button type="button" id="btnFechCsv" style="width:100%">Baixar planilha</button></div></div>
+        <div class="tabela" id="fTab" style="margin-top:10px"></div><div id="fMsg"></div>
+      </section>
+      <section class="card"><h2>Arquivos da fiscalização (Portaria 671)</h2>
+        <p class="small" style="margin-top:0">AFD: todas as marcações originais do período. AEJ: jornada tratada (marcações, ajustes, faltas e banco de horas).</p>
+        <div class="filtros"><div><button type="button" id="btnAfd" style="width:100%">Baixar AFD</button></div>
+          <div><button type="button" id="btnAej" style="width:100%">Baixar AEJ</button></div></div>
+        <div id="arqMsg"></div></section>
+    </div>
   </div>
 </main>
 <script>
@@ -204,12 +233,12 @@ async function entrar() {
   $('telaLogin').classList.add('hide'); $('telaPainel').classList.remove('hide'); $('btnSair').classList.remove('hide');
   const p = await api('ping', {}, 30000);
   A.colabs = p && p.colabs ? p.colabs : [];
-  ['pColab', 'nColab', 'eColab'].forEach(id => {
-    const s = $(id); s.innerHTML = ''; if (id === 'pColab') s.append(new Option('Todos', ''));
+  ['pColab', 'nColab', 'eColab', 'alColab'].forEach(id => {
+    const s = $(id); s.innerHTML = ''; if (id === 'pColab' || id === 'alColab') s.append(new Option('Todos', ''));
     A.colabs.forEach(c => s.append(new Option(c.nome, c.id)));
   });
   $('pDe').value = $('pAte').value = $('nData').value = hojeISO();
-  const d = new Date(); $('eMes').value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  const d = new Date(); $('eMes').value = $('alMes').value = $('fMes').value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
   mostrar('hoje');
 }
 
@@ -217,7 +246,7 @@ async function entrar() {
 function mostrar(t) {
   document.querySelectorAll('[data-aba]').forEach(x => x.classList.toggle('hide', x.dataset.aba !== t));
   document.querySelectorAll('#abas button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
-  ({ hoje: carregarHoje, pontos: carregarPontos, ajustes: carregarAjustes, atestados: carregarAtestados, obras: carregarObras, equipe: carregarEquipe, espelho: () => {} })[t]();
+  ({ hoje: carregarHoje, pontos: carregarPontos, ajustes: carregarAjustes, atestados: carregarAtestados, obras: carregarObras, equipe: carregarEquipe, espelho: () => {}, alertas: carregarAlertas, fechamento: () => {} })[t]();
 }
 $('abas').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.t) mostrar(b.dataset.t); });
 document.querySelectorAll('[data-ir]').forEach(b => b.addEventListener('click', () => {
@@ -232,9 +261,9 @@ async function carregarHoje() {
   const r = await adm('painel'); if (!r) return;
   if (!r.ok) { L.textContent = r.msg; return; }
   $('hojeTit').textContent = 'Equipe hoje — ' + r.hoje;
-  $('kSusp').textContent = r.pend.suspeitos; $('kAj').textContent = r.pend.ajustes; $('kAte').textContent = r.pend.atestados; $('kObras').textContent = r.obrasAtivas;
+  $('kSusp').textContent = r.pend.suspeitos; $('kAj').textContent = r.pend.ajustes; $('kAte').textContent = r.pend.atestados; $('kObras').textContent = r.obrasAtivas; $('kAl').textContent = r.pend.alertas || 0; contador('nAl', r.pend.alertas || 0);
   contador('nSusp', r.pend.suspeitos); contador('nAj', r.pend.ajustes); contador('nAte', r.pend.atestados);
-  document.querySelectorAll('.kpi').forEach((k, i) => k.classList.toggle('alerta', i < 3 && Number(k.querySelector('b').textContent) > 0));
+  document.querySelectorAll('.kpi').forEach((k, i) => k.classList.toggle('alerta', i < 4 && Number(k.querySelector('b').textContent) > 0));
   L.innerHTML = '';
   r.equipe.forEach(c => {
     const d = el('div'), a = el('div');
@@ -261,6 +290,7 @@ async function carregarPontos() {
     a.append(el('b', x.data.slice(0, 5) + ' ' + x.hora + ' · ' + x.colab), document.createElement('br'),
       el('span', x.tipo + ' · ' + (x.obra || x.origem) + (x.dist !== '' && x.dist != null ? ' · ' + x.dist + ' m' : ''), 'small'));
     if (x.motivos) a.append(el('div', x.motivos, 'small'));
+    if (x.rosto) a.append(el('div', 'Rosto: ' + x.rosto, 'small'));
     const ac = el('div', null, 'acoes'); ac.append(tagStatus(x.status));
     if (x.foto) { const f = el('a', 'Foto'); f.href = x.foto; f.target = '_blank'; f.rel = 'noopener'; f.className = 'small'; ac.append(f); }
     if (x.status === 'SUSPEITO' || x.status === 'BLOQUEADO') {
@@ -440,6 +470,14 @@ async function carregarEquipe() {
       el('div', c.celular ? 'Celular ' + c.aparelho + ' · último contato ' + (c.ultimo || '—') : 'Sem celular ativo', 'small'));
     const ac = el('div', null, 'acoes');
     ac.append(el('span', c.lembretes ? 'Lembretes ligados' : 'Lembretes desligados', 'tag ' + (c.lembretes ? 't-ok' : 't-al')));
+    ac.append(el('span', c.rosto ? 'Rosto cadastrado' : 'Sem cadastro facial', 'tag ' + (c.rosto ? 't-ok' : 't-al')));
+    if (c.rosto) {
+      if (c.rosto.foto) { const f = el('a', 'Foto de referência'); f.href = c.rosto.foto; f.target = '_blank'; f.rel = 'noopener'; f.className = 'small'; ac.append(f); }
+      const rb = el('button', 'Refazer cadastro facial'); rb.type = 'button';
+      rb.onclick = async () => { if (!confirm('Apagar o cadastro facial de ' + c.nome + '? A próxima selfie válida vira a nova referência.')) return;
+        const x = await adm('resetRosto', { colabId: c.id }); if (x) { box('eqMsg', x.msg, x.ok ? 'ok' : 'erro'); carregarEquipe(); } };
+      ac.append(rb);
+    }
     if (c.celular) { const b = el('button', 'Desconectar celular', 'perigo'); b.type = 'button';
       b.onclick = async () => { if (!confirm('Desconectar o celular de ' + c.nome + '? Ele precisará ativar de novo com o PIN.')) return;
         const x = await adm('liberarCelular', { colabId: c.id }); if (x) { box('eqMsg', x.msg, x.ok ? 'ok' : 'erro'); carregarEquipe(); } }; ac.append(b); }
@@ -458,6 +496,9 @@ $('btnEsp').addEventListener('click', async () => {
   [['Trabalhadas', T.ht], ['Carga', T.ch], ['Saldo', T.saldo], ['Extra ' + r.pn + '%', T.exn], ['Extra ' + r.pf + '%', T.exf], ['Noturno', T.en], ['Atrasos', T.at], ['Saídas antecipadas', T.sa], ['Faltas', T.fa + (T.diasFalta ? ' (' + T.diasFalta + 'd)' : '')], ['Abonos', String(T.abonos)]]
     .forEach(([k, v]) => { const c = el('div', null, 'kpi'); c.style.cursor = 'default'; c.append(el('b', v), el('span', k, 'small')); g.append(c); });
   R.append(g);
+  if (r.banco) R.append(el('p', 'Banco de horas — anterior ' + r.banco.anterior + ' · no mês ' + r.banco.mes + ' · saldo atual ' + r.banco.atual, 'small'));
+  if (r.alertas && r.alertas.length) { const al = el('div', null, 'msg aviso'); al.append(el('b', r.alertas.length + ' alerta(s) de jornada no mês:'));
+    r.alertas.forEach(a => al.append(el('div', a.data.slice(0, 5) + ' · ' + a.texto))); R.append(al); }
   if (r.assinatura) R.append(el('p', r.assinatura.valida ? '✓ Assinado pelo colaborador em ' + r.assinatura.em : (r.assinatura.motivo || 'Ainda não assinado.'), 'small'));
   const tb = document.createElement('table'), tr0 = document.createElement('tr');
   ['Data', 'Pontos', 'HT', 'EX ' + r.pn + '%', 'EX ' + r.pf + '%', 'AT', 'SA', 'EN', 'FA'].forEach(c => tr0.append(el('th', c))); tb.append(tr0);
@@ -474,6 +515,52 @@ $('btnEspPdf').addEventListener('click', async () => {
   const url = URL.createObjectURL(new Blob([u], { type: 'application/pdf' })), a = document.createElement('a');
   a.href = url; a.download = r.nome; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); box('eMsg');
 });
+
+/* ---------- alertas ---------- */
+const perDe = id => { const p = $(id).value.split('-'); return p.length === 2 ? p[1] + '/' + p[0] : ''; };
+async function carregarAlertas() {
+  const L = $('alLista'); L.innerHTML = '<span class="small">Calculando…</span>';
+  const r = await adm('alertas', { periodo: perDe('alMes'), colabId: $('alColab').value }, 60000); if (!r) return; L.innerHTML = '';
+  if (!r.ok) { L.textContent = r.msg; return; }
+  if (!r.lista.length) { L.append(el('span', 'Nenhum alerta no período.', 'small')); return; }
+  r.lista.forEach(a => { const d = el('div'), x = el('div');
+    x.append(el('b', a.data.slice(0, 5) + ' · ' + a.nome), el('div', a.texto, 'small'));
+    d.append(x, el('span', a.tipo, 'tag ' + (a.tipo === 'Marcação ímpar' ? 't-az' : 't-al'))); L.append(d); });
+}
+$('btnAl').addEventListener('click', carregarAlertas);
+
+/* ---------- fechamento e arquivos ---------- */
+function baixar(b64, nome, tipo) {
+  const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([u], { type: tipo || 'application/octet-stream' })), a = document.createElement('a');
+  a.href = url; a.download = nome; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+$('btnFech').addEventListener('click', async () => {
+  $('fTab').innerHTML = '<span class="small">Calculando…</span>'; box('fMsg');
+  const r = await adm('fechamento', { periodo: perDe('fMes') }, 120000); if (!r) return; $('fTab').innerHTML = '';
+  if (!r.ok) return box('fMsg', r.msg, 'erro');
+  const tb = document.createElement('table'), h = document.createElement('tr');
+  const cols = ['Colaborador', 'HT', 'EX ' + r.pn + '%', 'EX ' + r.pf + '%', 'Noturno', 'Atrasos', 'Saídas ant.', 'Faltas', 'DSR', 'Abonos', 'Pend.', 'Assinado'].concat(r.banco ? ['Banco'] : []);
+  cols.forEach(c => h.append(el('th', c))); tb.append(h);
+  r.linhas.forEach(l => { const tr = document.createElement('tr');
+    const n = el('td', l.nome, 'p'); tr.append(n);
+    [l.ht, l.exn, l.exf, l.enRed, l.at, l.sa, l.fa + (l.diasFalta ? ' (' + l.diasFalta + 'd)' : ''), l.dsr, l.abonos, l.pend, l.assinado].concat(r.banco ? [l.banco ? l.banco.atual : ''] : [])
+      .forEach(v => tr.append(el('td', v))); tb.append(tr); });
+  $('fTab').append(tb);
+  const pend = r.linhas.filter(l => l.pend).length;
+  if (pend) box('fMsg', pend + ' colaborador(es) com dias pendentes (marcação ímpar ou suspeita). Confira em Pontos antes de enviar ao contador.', 'aviso');
+});
+async function arquivo(op, extra, msgId) {
+  box(msgId, 'Gerando…', 'aviso');
+  const r = await adm(op, Object.assign({ periodo: perDe('fMes') }, extra), 120000); if (!r) return;
+  if (!r.ok) return box(msgId, r.msg, 'erro');
+  baixar(r.b64, r.nome, r.tipo || 'text/plain');
+  box(msgId, (r.total != null ? r.total + ' marcação(ões) no arquivo. ' : 'Arquivo gerado. ') + (r.avisos && r.avisos.length ? 'Atenção: ' + r.avisos.join(' ') : ''), r.avisos && r.avisos.length ? 'aviso' : 'ok');
+}
+$('btnFechPdf').addEventListener('click', () => arquivo('fechamentoArquivo', { formato: 'pdf' }, 'fMsg'));
+$('btnFechCsv').addEventListener('click', () => arquivo('fechamentoArquivo', { formato: 'csv' }, 'fMsg'));
+$('btnAfd').addEventListener('click', () => arquivo('afd', {}, 'arqMsg'));
+$('btnAej').addEventListener('click', () => arquivo('aej', {}, 'arqMsg'));
 
 if (A.sessao) entrar();
 }

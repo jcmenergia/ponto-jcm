@@ -83,6 +83,9 @@ nav.abas button.on{color:var(--azul);box-shadow:inset 0 3px 0 var(--sol)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .assina{position:fixed;inset:0;background:rgba(10,25,18,.55);z-index:50;display:flex;align-items:flex-end;justify-content:center}
 .assina .folha{background:#fff;width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:96vh;overflow:auto}
+.comp{font-size:14px;line-height:1.5;border:1.5px dashed #c9d5ce;border-radius:12px;padding:12px;margin-top:8px;word-break:break-word}
+.comp b{color:var(--ink)}.comp .h{font-family:ui-monospace,monospace;font-size:11px;color:var(--sub)}
+.hist button.lnk{background:none;border:0;padding:0;margin-left:8px;color:var(--verde,#016436);font-weight:700;font-size:13px;min-height:auto;width:auto;text-decoration:underline;cursor:pointer}
 .assina h3{margin:0 0 4px;font-size:18px;color:var(--azul)}
 #assCanvas{width:100%;height:190px;border:2px dashed #9fb2c6;border-radius:12px;background:#fff;touch-action:none;display:block;margin-top:8px}
 .assLinha{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--sub);margin-top:4px}
@@ -137,6 +140,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--azul);padding:6px 0}
     <input id="aPinAdm" type="password" inputmode="numeric" autocomplete="off"></div>
     <button class="prim" id="btnAtivar" style="margin-top:12px">Ativar</button>
     <div id="aMsg" class="small" style="margin-top:8px"></div>
+    <p class="small" style="margin:10px 0 0">A selfie de cada marcação é usada para conferir que é você mesmo (o app compara o rosto com a sua primeira foto válida). As fotos e a localização servem só para o controle de ponto da JCM.</p>
   </section>
 
   <!-- Marcação -->
@@ -157,6 +161,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--azul);padding:6px 0}
     <section class="card">
       <h2>Foto</h2>
       <div class="cam" id="cam"><video id="video" playsinline muted autoplay></video><img id="foto" class="hide" alt="Foto capturada"></div>
+      <div id="rostoTxt" class="small hide" style="margin-top:6px"></div>
       <div class="botoes">
         <button class="sec" id="btnCam">Abrir câmera</button>
         <button class="sec" id="btnCap" disabled>Capturar</button>
@@ -290,6 +295,14 @@ details summary{cursor:pointer;font-weight:700;color:var(--azul);padding:6px 0}
   </div>
 </div>
 
+<div class="assina hide" id="compModal" role="dialog" aria-modal="true" aria-labelledby="compTit">
+  <div class="folha">
+    <h3 id="compTit">Comprovante de Registro de Ponto do Trabalhador</h3>
+    <div class="comp" id="compCorpo"><span class="small">Carregando…</span></div>
+    <div class="botoes" style="margin-top:14px"><button type="button" class="sec" id="compFechar">Fechar</button><button type="button" class="prim" id="compEnviar">Compartilhar</button></div>
+  </div>
+</div>
+
 <nav class="abas hide" id="abas">
   <button type="button" data-t="ponto" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Ponto</button>
   <button type="button" data-t="espelho"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Espelho</button>
@@ -410,7 +423,10 @@ async function renderHist() {
     const d = document.createElement('div'), a = document.createElement('span'), t = document.createElement('span');
     a.textContent = x.tipo + ' · ' + x.hora;
     const s = x.status || 'PENDENTE'; t.className = 'tag t-' + s; t.textContent = s === 'PENDENTE' ? 'aguardando envio' : s;
-    d.append(a, t); el.append(d);
+    const dir = document.createElement('span'); dir.append(t);
+    if (s !== 'PENDENTE') { const b = document.createElement('button'); b.type = 'button'; b.className = 'lnk'; b.textContent = 'Comprovante';
+      b.onclick = () => abrirComprovante(x.idLocal); dir.append(b); }
+    d.append(a, dir); el.append(d);
   });
   let n = 0; try { n = (await filaTodos()).length; } catch (e) {}
   $('filaTxt').textContent = n ? n + ' marcação(ões) guardada(s) no celular — serão enviadas quando houver internet.' : '';
@@ -481,6 +497,7 @@ function iniciarGps() {
   if (watch != null) navigator.geolocation.clearWatch(watch);
   watch = navigator.geolocation.watchPosition(p => {
     st.pos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy };
+    st.gpsAm = (st.gpsAm || []).filter(x => x.ts !== p.timestamp).concat([{ ts: p.timestamp, lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }]).slice(-12);
     avaliarGps();
   }, err => {
     st.pos = null; st.dentro = false;
@@ -505,6 +522,7 @@ function avaliarGps() {
 $('btnCam').addEventListener('click', async () => {
   try {
     pararCam();
+    carregarIA().catch(() => {});
     st.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 720 } }, audio: false });
     $('video').srcObject = st.stream; $('video').classList.remove('hide'); $('foto').classList.add('hide');
     $('cam').style.display = 'block'; $('btnCap').disabled = false; st.frame = null; validar();
@@ -516,6 +534,7 @@ $('btnCap').addEventListener('click', () => {
   const c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
   const g = c.getContext('2d'); g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(v, 0, 0, c.width, c.height);
   st.frame = c; $('foto').src = c.toDataURL('image/jpeg', .8);
+  st.ahash = hashVisual(c); st.rostoP = analisarRosto(c);
   $('foto').classList.remove('hide'); $('video').classList.add('hide');
   pararCam(); $('btnCap').disabled = true; $('btnCam').textContent = 'Tirar outra'; validar();
 });
@@ -531,6 +550,79 @@ function carimbar(frame, linhas) {
   linhas.forEach((l, i) => g.fillText(l, pad, c.height - h + pad + i * fs * 1.3, c.width - pad * 2));
   return c.toDataURL('image/jpeg', .7).split(',')[1];
 }
+
+/* ---------- antifraude: hash visual, rosto, GPS ---------- */
+/** dHash de 256 bits: 17x16 em tons de cinza, compara vizinhos na horizontal. */
+function hashVisual(src) {
+  const c = document.createElement('canvas'); c.width = 17; c.height = 16;
+  const g = c.getContext('2d'); g.drawImage(src, 0, 0, 17, 16);
+  const px = g.getImageData(0, 0, 17, 16).data, cinza = i => px[i] * .299 + px[i + 1] * .587 + px[i + 2] * .114;
+  let bits = '';
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) bits += cinza((y * 17 + x) * 4) > cinza((y * 17 + x + 1) * 4) ? '1' : '0';
+  let hex = ''; for (let i = 0; i < 256; i += 4) hex += parseInt(bits.slice(i, i + 4), 2).toString(16);
+  return hex;
+}
+const IA_BASE = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/';
+let iaP = null;
+function carregarIA() {
+  if (iaP) return iaP;
+  iaP = new Promise((res, rej) => {
+    if (window.faceapi) return res();
+    const s = document.createElement('script'); s.src = IA_BASE + 'dist/face-api.js'; s.onload = res; s.onerror = () => rej(new Error('script'));
+    document.head.append(s);
+  }).then(() => Promise.all([
+    faceapi.nets.tinyFaceDetector.loadFromUri(IA_BASE + 'model'),
+    faceapi.nets.faceLandmark68TinyNet.loadFromUri(IA_BASE + 'model'),
+    faceapi.nets.faceRecognitionNet.loadFromUri(IA_BASE + 'model')
+  ])).catch(e => { iaP = null; throw e; });
+  return iaP;
+}
+async function analisarRosto(canvas) {
+  const t = $('rostoTxt'); t.classList.remove('hide'); t.textContent = 'Conferindo o rosto…';
+  try {
+    await carregarIA();
+    const r = await faceapi.detectAllFaces(canvas, new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: .5 }))
+      .withFaceLandmarks(true).withFaceDescriptors();
+    if (!r.length) { t.textContent = 'Rosto não encontrado. Tire outra foto com o rosto inteiro, de frente e com luz.'; return { rostoErro: 'sem_rosto' }; }
+    const maior = r.sort((a, b) => b.detection.box.area - a.detection.box.area)[0];
+    t.textContent = 'Rosto identificado ✓';
+    return { rosto: Array.from(maior.descriptor).map(x => Math.round(x * 1e5) / 1e5) };
+  } catch (e) { t.textContent = 'Conferência do rosto indisponível agora (será feita pela foto).'; return { rostoErro: 'indisponivel' }; }
+}
+async function dadosAntifraude() {
+  const out = { ahash: st.ahash || '' };
+  const am = (st.gpsAm || []).filter(x => Date.now() - x.ts < 5 * 60000);
+  if (am.length >= 2) {
+    const mLat = am.reduce((s, x) => s + x.lat, 0) / am.length, mLng = am.reduce((s, x) => s + x.lng, 0) / am.length;
+    const v = am.reduce((s, x) => s + (x.lat - mLat) ** 2 + (x.lng - mLng) ** 2, 0) / am.length;
+    // só vale como indício com várias leituras de GPS de satélite (precisão boa)
+    if (am.length >= 8 && am.every(x => x.acc <= 10)) out.gps = { n: am.length, var: v };
+  }
+  try { Object.assign(out, await Promise.race([st.rostoP || Promise.resolve({ rostoErro: 'sem_analise' }), new Promise(r => setTimeout(() => r({ rostoErro: 'tempo' }), 8000))])); } catch (e) { out.rostoErro = 'erro'; }
+  return out;
+}
+
+/* ---------- comprovante ---------- */
+async function abrirComprovante(idLocal) {
+  const C = $('compCorpo'); C.innerHTML = '<span class="small">Carregando…</span>';
+  $('compModal').classList.remove('hide'); document.body.style.overflow = 'hidden';
+  const r = await api('comprovante', { token: S.token, idLocal }, 30000);
+  if (!r || !r.ok) { C.innerHTML = ''; C.append(el('span', r ? r.msg : 'Sem internet. Tente de novo com sinal.', 'small')); st.comp = null; return; }
+  const c = r.c; st.comp = c; C.innerHTML = '';
+  [['Empregador', c.empresa], ['CNPJ', c.cnpj], ['Local', c.local], ['Trabalhador', c.nome], ['CPF', c.cpf],
+   ['Data e hora', c.data + ' às ' + c.hora], ['Marcação', c.tipo], ['NSR', c.nsr], ['Registro', c.origem], ['Situação', c.status],
+   ['Sistema', c.rep + (c.inpi ? ' · INPI ' + c.inpi : '')]].forEach(([k, v]) => { if (!v) return; const d = el('div'); d.append(el('b', k + ': '), document.createTextNode(v)); C.append(d); });
+  const h = el('div', 'Código de verificação: ' + c.hash, 'h'); C.append(h);
+}
+function textoComprovante(c) {
+  return [c.titulo, 'Empregador: ' + c.empresa + ' · CNPJ ' + c.cnpj, 'Local: ' + c.local, 'Trabalhador: ' + c.nome + (c.cpf ? ' · CPF ' + c.cpf : ''),
+    'Data e hora: ' + c.data + ' às ' + c.hora + ' (' + c.tipo + ')', 'NSR: ' + c.nsr, 'Código de verificação: ' + c.hash].join('\n');
+}
+$('compFechar').addEventListener('click', () => { $('compModal').classList.add('hide'); document.body.style.overflow = ''; });
+$('compEnviar').addEventListener('click', async () => {
+  if (!st.comp) return; const t = textoComprovante(st.comp);
+  try { if (navigator.share) await navigator.share({ title: st.comp.titulo, text: t }); else { await navigator.clipboard.writeText(t); $('compEnviar').textContent = 'Copiado ✓'; setTimeout(() => $('compEnviar').textContent = 'Compartilhar', 2000); } } catch (e) {}
+});
 
 /* ---------- bater ponto ---------- */
 function almocoFalta() { return st.almocoLib && Date.now() < st.almocoLib ? st.almocoLib - Date.now() : 0; }
@@ -565,7 +657,8 @@ $('btnBater').addEventListener('click', async () => {
     const idLocal = uuid(), hashAnt = S.ultHash || 'INICIO';
     const fotoHash = await sha256(foto);
     const hash = await sha256([hashAnt, idLocal, st.tipo, tCel, lat, lng, acc, fotoHash].join('|'));
-    const rec = { idLocal, tipo: st.tipo, lat, lng, acc, tCel, ancora: S.ancora || null, alertasLocais: alertas, foto, hashAnt, hash };
+    const extra = await dadosAntifraude();
+    const rec = Object.assign({ idLocal, tipo: st.tipo, lat, lng, acc, tCel, ancora: S.ancora || null, alertasLocais: alertas, foto, hashAnt, hash }, extra);
 
     S.seq++; st.ultimoSeq = S.seq;
     await filaAdd({ seq: S.seq, rec });
@@ -573,7 +666,7 @@ $('btnBater').addEventListener('click', async () => {
     S.hist.push({ idLocal, t: tCel, data: new Date(tCel).toLocaleDateString('pt-BR'), tipo: st.tipo, hora: hhmmss(tCel), status: 'PENDENTE' });
     salvar();
 
-    st.frame = null; $('cam').style.display = 'none'; $('btnCam').textContent = 'Abrir câmera';
+    st.frame = null; st.ahash = ''; st.rostoP = null; $('rostoTxt').classList.add('hide'); $('cam').style.display = 'none'; $('btnCam').textContent = 'Abrir câmera';
     const feitoTipo = st.tipo; montarTipos();
     msg(feitoTipo + ' marcada às ' + hhmmss(tCel) + '. Enviando…', 'aviso');
     await flush();
@@ -1036,6 +1129,8 @@ preencherColabs(); tela();
 if (S.token) iniciarGps();
 ping();
 setInterval(() => { if (document.visibilityState === 'visible') ping(); }, 60000);
+// baixa a conferência facial em segundo plano (fica guardada para usar sem internet)
+setTimeout(() => { if (S.token && navigator.onLine) carregarIA().catch(() => {}); }, 8000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') ping(); });
 addEventListener('online', ping);
 addEventListener('offline', () => setRede(false));
