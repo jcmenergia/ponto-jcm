@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ponto JCM</title>
+<meta name="theme-color" content="#0b3d6e">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ponto JCM">
+<style>
+:root{--azul:#0b3d6e;--azul2:#0f5296;--sol:#ffc20e;--ok:#0a8a4a;--erro:#c62828;--alerta:#a86b00;--bg:#f3f6fa;--ink:#111a24;--sub:#5b6b7c;--card:#fff;--linha:#e3e9f0}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--azul);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 18px 60px}
+.top{display:flex;align-items:center;gap:10px;font-weight:800}
+.sun{width:24px;height:24px;border-radius:50%;background:var(--sol);box-shadow:0 0 0 5px rgba(255,194,14,.25)}
+.top .rede{margin-left:auto;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.15)}
+.rede.off{background:var(--sol);color:#111}
+#relogio{font-size:48px;font-weight:800;line-height:1.05;margin-top:14px}
+#hojeTxt{opacity:.8;text-transform:capitalize}
+#quem{margin-top:4px;font-weight:600}
+main{max-width:520px;margin:-44px auto 0;padding:0 16px calc(40px + env(safe-area-inset-bottom))}
+.card{background:var(--card);border-radius:16px;padding:16px;box-shadow:0 4px 18px rgba(11,61,110,.12);margin-bottom:12px}
+h2{font-size:15px;margin:0 0 10px;color:var(--sub);font-weight:600}
+label{display:block;font-size:14px;color:var(--sub);margin:10px 0 4px}
+select,input{width:100%;font:inherit;font-size:16px;padding:12px;border:1.5px solid #cdd7e2;border-radius:10px;background:#fff;color:var(--ink)}
+:focus-visible{outline:3px solid var(--sol);outline-offset:1px}
+button{font:inherit;font-weight:800;border:0;border-radius:12px;min-height:48px;padding:12px 16px;cursor:pointer;width:100%}
+.prim{background:var(--azul2);color:#fff}.prim:disabled{background:#9fb2c6}
+.sec{background:#e6edf5;color:var(--azul)}
+.tipos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tipos button{background:#e6edf5;color:var(--azul);font-weight:600;min-height:52px;position:relative}
+.tipos button.on{background:var(--azul);color:#fff}
+.tipos button.feito::after{content:"✓";position:absolute;top:3px;right:8px;font-size:13px}
+#gps{display:flex;gap:12px;align-items:center}
+#gps .dot{flex:none;width:14px;height:14px;border-radius:50%;background:#9fb2c6}
+#gps.ok .dot{background:var(--ok)}#gps.fora .dot{background:var(--erro)}#gps.busca .dot{background:var(--sol)}
+#gpsTxt b{display:block}#gpsTxt span{font-size:14px;color:var(--sub)}
+.cam{position:relative;border-radius:12px;overflow:hidden;background:#0d1b2a;aspect-ratio:3/4;max-height:340px;margin:0 auto 10px;display:none}
+.cam video,.cam img{width:100%;height:100%;object-fit:cover;display:block}
+.cam video{transform:scaleX(-1)}
+.botoes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#msg{border-radius:12px;padding:14px;font-weight:600;display:none;margin-top:12px}
+#msg.erro{display:block;background:#fdecea;color:var(--erro)}
+#msg.ok{display:block;background:#e7f6ee;color:var(--ok)}
+#msg.aviso{display:block;background:#fff4cc;color:#6b4a00}
+.hist div{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--linha);font-size:15px}
+.hist div:last-child{border:0}
+.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.t-VÁLIDO{background:#e7f6ee;color:var(--ok)}.t-OFFLINE-OK{background:#e8f0fb;color:var(--azul2)}
+.t-SUSPEITO{background:#fff4cc;color:#6b4a00}.t-BLOQUEADO{background:#fdecea;color:var(--erro)}.t-PENDENTE{background:#eef1f5;color:var(--sub)}
+.small{font-size:13px;color:var(--sub)}
+a{color:var(--azul2)}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><span class="sun"></span>JCM Energia · Ponto <span class="rede" id="rede">…</span></div>
+  <div id="relogio">--:--:--</div>
+  <div id="hojeTxt"></div>
+  <div id="quem"></div>
+</header>
+
+<main>
+  <!-- Instalação -->
+  <section class="card hide" id="instalar">
+    <h2>Instale o app no celular</h2>
+    <p class="small" style="margin:0">iPhone: botão Compartilhar → "Adicionar à Tela de Início".<br>Android: menu ⋮ → "Instalar app". Depois abra sempre pelo ícone — assim funciona sem internet.</p>
+  </section>
+
+  <!-- Ativação -->
+  <section class="card hide" id="ativacao">
+    <h2>Ativar este celular</h2>
+    <p class="small" style="margin-top:0">Feito uma única vez, com internet. O celular fica vinculado ao colaborador.</p>
+    <label for="aColab">Colaborador</label>
+    <select id="aColab"><option value="">Carregando…</option></select>
+    <label for="aPin">PIN</label>
+    <input id="aPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8">
+    <button class="prim" id="btnAtivar" style="margin-top:12px">Ativar</button>
+    <div id="aMsg" class="small" style="margin-top:8px"></div>
+  </section>
+
+  <!-- Marcação -->
+  <div id="principal" class="hide">
+    <section class="card">
+      <h2>Localização</h2>
+      <div id="gps" class="busca"><span class="dot"></span><div id="gpsTxt"><b>Buscando GPS…</b><span>Permita o acesso à localização</span></div></div>
+    </section>
+
+    <section class="card">
+      <h2>Marcação</h2>
+      <div class="tipos" id="tipos"></div>
+    </section>
+
+    <section class="card">
+      <h2>Foto</h2>
+      <div class="cam" id="cam"><video id="video" playsinline muted autoplay></video><img id="foto" class="hide" alt="Foto capturada"></div>
+      <div class="botoes">
+        <button class="sec" id="btnCam">Abrir câmera</button>
+        <button class="sec" id="btnCap" disabled>Capturar</button>
+      </div>
+    </section>
+
+    <button class="prim" id="btnBater" disabled>Bater ponto</button>
+    <div id="msg"></div>
+
+    <section class="card" style="margin-top:12px">
+      <h2>Hoje</h2>
+      <div class="hist" id="hist"><span class="small">Nenhuma marcação hoje.</span></div>
+      <div class="small" id="filaTxt" style="margin-top:6px"></div>
+    </section>
+
+    <p class="small">Sem internet a marcação fica guardada no celular e é enviada sozinha quando o sinal voltar. Foto e localização são registradas só no momento da marcação.</p>
+    <p class="small"><a href="#" id="lnkAdmin">Administrador: cadastrar obra no local atual</a></p>
+
+    <section class="card hide" id="admin">
+      <h2>Cadastrar obra aqui</h2>
+      <p class="small" style="margin-top:0">Fique no centro da obra, com internet. A posição atual vira o centro da cerca.</p>
+      <label for="admPin">PIN administrador</label>
+      <input id="admPin" type="password" inputmode="numeric" autocomplete="off">
+      <label for="admNome">Obra / cliente</label>
+      <input id="admNome" type="text" placeholder="Ex.: Syngenta Uberlândia — CCM">
+      <label for="admRaio">Raio permitido (m)</label>
+      <input id="admRaio" type="number" value="150" min="20" max="2000" inputmode="numeric">
+      <button class="prim" id="btnObra" style="margin-top:12px">Cadastrar com posição atual</button>
+      <div id="admMsg" class="small" style="margin-top:8px"></div>
+    </section>
+  </div>
+</main>
+
+<script>
+{
+/* ====== CONFIGURAÇÃO: cole aqui a URL do App da Web do Apps Script ====== */
+const API_URL = 'COLE_AQUI_A_URL_DO_APPS_SCRIPT';
+/* ======================================================================== */
+
+const $ = id => document.getElementById(id);
+const T0 = { data: Date.now(), perf: performance.now() };  // detecta troca de relógio com o app aberto
+
+/* ---------- estado local ---------- */
+let S = {};
+try { S = JSON.parse(localStorage.getItem('pontojcm') || '{}'); } catch (e) { S = {}; }
+S.hist = S.hist || []; S.seq = S.seq || 0; S.alto = S.alto || 0;
+const salvar = () => { try { localStorage.setItem('pontojcm', JSON.stringify(S)); } catch (e) {} };
+const st = { pos: null, dentro: false, obra: null, tipo: null, frame: null, stream: null, enviando: false, flushing: false, online: false };
+
+/* ---------- IndexedDB: fila de marcações pendentes ---------- */
+let dbP = null;
+function db() {
+  return dbP = dbP || new Promise((res, rej) => {
+    const r = indexedDB.open('pontojcm', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('fila', { keyPath: 'seq' });
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+async function filaOp(modo, fn) {
+  const d = await db();
+  return new Promise((res, rej) => {
+    const tx = d.transaction('fila', modo), out = fn(tx.objectStore('fila'));
+    tx.oncomplete = () => res(out && out.result); tx.onerror = () => rej(tx.error);
+  });
+}
+const filaAdd = it => filaOp('readwrite', s => s.put(it));
+const filaDel = k => filaOp('readwrite', s => s.delete(k));
+const filaTodos = () => filaOp('readonly', s => s.getAll());
+
+/* ---------- util ---------- */
+const hoje = () => new Date().toLocaleDateString('pt-BR');
+const hhmmss = t => new Date(t).toLocaleTimeString('pt-BR');
+function msg(t, c) { const m = $('msg'); m.className = c || ''; m.textContent = t || ''; }
+function dist(a, b, c, d) { const R = 6371000, r = Math.PI / 180, x = (c - a) * r, y = (d - b) * r; const h = Math.sin(x / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin(y / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
+const fmtD = d => d >= 1000 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(d) + ' m';
+async function sha256(s) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(s)));
+  return Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, '0')).join('');
+}
+function uuid() { return (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)).replace(/-/g, ''); }
+
+async function api(acao, corpo, ms) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms || 20000);
+  try {
+    const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify(Object.assign({ acao }, corpo)), signal: ctl.signal, redirect: 'follow' });
+    const j = await r.json();
+    setRede(true);
+    if (j.serverNow) {
+      const agora = Date.now();
+      S.ancora = { s: j.serverNow, d: agora };
+      // relógio do celular confere com o servidor → passa a ser a nova referência
+      S.alto = Math.abs(j.serverNow - agora) < 120000 ? agora : Math.max(S.alto, agora);
+      salvar();
+    }
+    return j;
+  } catch (e) { setRede(false); return null; }
+  finally { clearTimeout(t); }
+}
+function setRede(on) { st.online = on; const r = $('rede'); r.textContent = on ? 'online' : 'sem internet'; r.className = 'rede' + (on ? '' : ' off'); }
+
+/* ---------- relógio ---------- */
+function tick() { const d = new Date(); $('relogio').textContent = d.toLocaleTimeString('pt-BR'); $('hojeTxt').textContent = d.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' }); }
+tick(); setInterval(tick, 1000);
+
+/* ---------- telas ---------- */
+function tela() {
+  const ativo = !!S.token;
+  $('ativacao').classList.toggle('hide', ativo);
+  $('principal').classList.toggle('hide', !ativo);
+  $('quem').textContent = ativo ? S.nome : '';
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  $('instalar').classList.toggle('hide', !!standalone);
+  if (ativo) { montarTipos(); renderHist(); }
+}
+
+function montarTipos() {
+  const tipos = S.tipos || ['Entrada', 'Saída almoço', 'Retorno almoço', 'Saída'];
+  const feitos = S.hist.filter(h => h.data === hoje() && h.status !== 'BLOQUEADO').map(h => h.tipo);
+  $('tipos').innerHTML = tipos.map(t => '<button type="button" data-t="' + t + '">' + t + '</button>').join('');
+  document.querySelectorAll('#tipos button').forEach(b => b.classList.toggle('feito', feitos.includes(b.dataset.t)));
+  if (!st.tipo) { const prox = tipos.find(t => !feitos.includes(t)); st.tipo = prox || tipos[tipos.length - 1]; }
+  marcarTipo();
+}
+function marcarTipo() { document.querySelectorAll('#tipos button').forEach(b => b.classList.toggle('on', b.dataset.t === st.tipo)); validar(); }
+$('tipos').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { st.tipo = b.dataset.t; marcarTipo(); } });
+
+async function renderHist() {
+  const h = S.hist.filter(x => x.data === hoje());
+  const el = $('hist'); el.innerHTML = '';
+  if (!h.length) { el.innerHTML = '<span class="small">Nenhuma marcação hoje.</span>'; }
+  h.forEach(x => {
+    const d = document.createElement('div'), a = document.createElement('span'), t = document.createElement('span');
+    a.textContent = x.tipo + ' · ' + x.hora;
+    const s = x.status || 'PENDENTE'; t.className = 'tag t-' + s; t.textContent = s === 'PENDENTE' ? 'aguardando envio' : s;
+    d.append(a, t); el.append(d);
+  });
+  let n = 0; try { n = (await filaTodos()).length; } catch (e) {}
+  $('filaTxt').textContent = n ? n + ' marcação(ões) guardada(s) no celular — serão enviadas quando houver internet.' : '';
+  // mantém só 7 dias de histórico local
+  const lim = Date.now() - 7 * 864e5; S.hist = S.hist.filter(x => x.t > lim); salvar();
+}
+
+/* ---------- sincronização ---------- */
+async function ping() {
+  const r = await api('ping', { token: S.token || '' }, 15000);
+  if (!r || !r.ok) return;
+  S.obras = r.obras; S.tipos = r.tipos; S.precisaoMax = r.precisaoMax; S.colabs = r.colabs;
+  if (r.tokenInvalido) { S.token = null; salvar(); msg('Este celular foi desativado. Ative novamente.', 'erro'); }
+  if (r.hoje) r.hoje.forEach(x => { const h = S.hist.find(y => y.idLocal === x.idLocal); if (h) h.status = x.status; });
+  salvar(); preencherColabs(); avaliarGps(); tela();
+  flush();
+}
+
+async function flush() {
+  if (st.flushing || !S.token) return;
+  st.flushing = true;
+  try {
+    const itens = (await filaTodos()).sort((a, b) => a.seq - b.seq);
+    for (const it of itens) {
+      const r = await api('registrar', Object.assign({}, it.rec, { token: S.token, agoraCel: Date.now() }), 45000);
+      if (!r) break;                       // sem rede: tenta depois
+      if (!r.ok) { msg(r.msg, 'erro'); break; }
+      await filaDel(it.seq);
+      const h = S.hist.find(y => y.idLocal === r.idLocal);
+      if (h) { h.status = r.status; h.hora = r.hora || h.hora; }
+      salvar();
+      if (it.seq === st.ultimoSeq) {
+        if (r.status === 'VÁLIDO' || r.status === 'OFFLINE-OK') msg('Ponto registrado: ' + it.rec.tipo + ' às ' + r.hora + ' — ' + r.obra, 'ok');
+        else msg(r.status + ': ' + (r.motivos || []).join('; '), r.status === 'BLOQUEADO' ? 'erro' : 'aviso');
+      }
+    }
+  } catch (e) { /* mantém fila */ }
+  st.flushing = false;
+  renderHist();
+}
+
+/* ---------- ativação ---------- */
+function preencherColabs() {
+  const sel = $('aColab'); if (!S.colabs) return;
+  const v = sel.value; sel.innerHTML = '';
+  sel.append(new Option('Selecione…', ''));
+  S.colabs.forEach(c => sel.append(new Option(c.nome, c.id)));
+  sel.value = v;
+}
+$('btnAtivar').addEventListener('click', async () => {
+  if (!$('aColab').value || !$('aPin').value) { $('aMsg').textContent = 'Escolha o nome e digite o PIN.'; return; }
+  $('aMsg').textContent = 'Ativando…';
+  const r = await api('ativar', { colabId: $('aColab').value, pin: $('aPin').value, ua: navigator.userAgent });
+  if (!r) { $('aMsg').textContent = 'Sem internet. A ativação precisa de conexão.'; return; }
+  if (!r.ok) { $('aMsg').textContent = r.msg; return; }
+  Object.assign(S, { token: r.token, nome: r.nome, colabId: r.colabId, ultHash: 'INICIO' });
+  salvar(); $('aPin').value = ''; tela(); iniciarGps();
+});
+
+/* ---------- GPS ---------- */
+function setGps(c, t, s) { $('gps').className = c; const g = $('gpsTxt'); g.innerHTML = '<b></b><span></span>'; g.querySelector('b').textContent = t; g.querySelector('span').textContent = s; }
+let watch = null;
+function iniciarGps() {
+  if (!navigator.geolocation) { setGps('fora', 'GPS indisponível', ''); return; }
+  if (watch != null) navigator.geolocation.clearWatch(watch);
+  watch = navigator.geolocation.watchPosition(p => {
+    st.pos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy };
+    avaliarGps();
+  }, err => {
+    st.pos = null; st.dentro = false;
+    setGps('fora', 'Sem localização', err.code === 1 ? 'Libere a localização para o app nas configurações do celular.' : 'Procurando sinal de GPS… vá para céu aberto.');
+    validar();
+  }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 60000 });
+}
+function avaliarGps() {
+  if (!st.pos) return;
+  const obras = S.obras || [], max = S.precisaoMax || 100, { lat, lng, acc } = st.pos;
+  if (!obras.length) { st.dentro = false; setGps('fora', 'Nenhuma obra cadastrada', 'Abra o app uma vez com internet ou peça ao administrador.'); validar(); return; }
+  let m = null;
+  obras.forEach(o => { const d = dist(lat, lng, o.lat, o.lng), dentro = d <= o.raio; if (!m || (dentro && !m.dentro) || (dentro === m.dentro && d < m.d)) m = { o, d, dentro }; });
+  st.obra = m.o; st.dentro = m.dentro && acc <= max;
+  if (acc > max) setGps('busca', 'GPS impreciso (' + Math.round(acc) + ' m)', 'Aguarde o sinal melhorar, de preferência a céu aberto.');
+  else if (m.dentro) setGps('ok', m.o.nome, 'Dentro da área · ' + fmtD(m.d) + ' do centro (limite ' + m.o.raio + ' m)');
+  else setGps('fora', 'Fora da área', 'Você está a ' + fmtD(m.d) + ' de ' + m.o.nome + ' (limite ' + m.o.raio + ' m)');
+  validar();
+}
+
+/* ---------- câmera (somente ao vivo, sem galeria) ---------- */
+$('btnCam').addEventListener('click', async () => {
+  try {
+    pararCam();
+    st.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 720 } }, audio: false });
+    $('video').srcObject = st.stream; $('video').classList.remove('hide'); $('foto').classList.add('hide');
+    $('cam').style.display = 'block'; $('btnCap').disabled = false; st.frame = null; validar();
+  } catch (e) { msg('Não foi possível abrir a câmera. Libere a câmera para o app nas configurações.', 'erro'); }
+});
+$('btnCap').addEventListener('click', () => {
+  const v = $('video'); if (!v.videoWidth) return;
+  const k = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight));
+  const c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
+  const g = c.getContext('2d'); g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(v, 0, 0, c.width, c.height);
+  st.frame = c; $('foto').src = c.toDataURL('image/jpeg', .8);
+  $('foto').classList.remove('hide'); $('video').classList.add('hide');
+  pararCam(); $('btnCap').disabled = true; $('btnCam').textContent = 'Tirar outra'; validar();
+});
+function pararCam() { if (st.stream) { st.stream.getTracks().forEach(t => t.stop()); st.stream = null; } }
+
+/** Carimba a foto no momento da marcação e devolve base64 (sem prefixo). */
+function carimbar(frame, linhas) {
+  const c = document.createElement('canvas'); c.width = frame.width; c.height = frame.height;
+  const g = c.getContext('2d'); g.drawImage(frame, 0, 0);
+  const fs = Math.max(14, Math.round(c.width / 32)), pad = Math.round(fs * .6), h = linhas.length * fs * 1.3 + pad * 2;
+  g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, c.height - h, c.width, h);
+  g.fillStyle = '#fff'; g.font = '600 ' + fs + 'px system-ui,sans-serif'; g.textBaseline = 'top';
+  linhas.forEach((l, i) => g.fillText(l, pad, c.height - h + pad + i * fs * 1.3, c.width - pad * 2));
+  return c.toDataURL('image/jpeg', .7).split(',')[1];
+}
+
+/* ---------- bater ponto ---------- */
+function validar() {
+  const ok = S.token && st.tipo && st.frame && st.pos && st.dentro && !st.enviando;
+  $('btnBater').disabled = !ok;
+  $('btnBater').textContent = st.enviando ? 'Registrando…' : (st.pos && !st.dentro ? 'Fora da área — ponto bloqueado' : 'Bater ponto');
+}
+
+$('btnBater').addEventListener('click', async () => {
+  if ($('btnBater').disabled) return;
+  st.enviando = true; validar(); msg('');
+  try {
+    const tCel = Date.now(), alertas = [];
+    if (tCel < S.alto - 60000) alertas.push('Relógio do celular voltou no tempo (' + new Date(S.alto).toLocaleString('pt-BR') + ' já havia sido registrado)');
+    const derivaApp = (tCel - T0.data) - (performance.now() - T0.perf);
+    if (Math.abs(derivaApp) > 120000) alertas.push('Relógio alterado com o app aberto (' + Math.round(derivaApp / 60000) + ' min)');
+    S.alto = Math.max(S.alto, tCel);
+
+    const { lat, lng, acc } = st.pos;
+    const foto = carimbar(st.frame, [
+      S.nome + ' · ' + st.tipo,
+      new Date(tCel).toLocaleString('pt-BR') + (navigator.onLine ? '' : ' · OFFLINE'),
+      st.obra.nome,
+      lat.toFixed(5) + ', ' + lng.toFixed(5) + ' ±' + Math.round(acc) + ' m'
+    ]);
+    const idLocal = uuid(), hashAnt = S.ultHash || 'INICIO';
+    const fotoHash = await sha256(foto);
+    const hash = await sha256([hashAnt, idLocal, st.tipo, tCel, lat, lng, acc, fotoHash].join('|'));
+    const rec = { idLocal, tipo: st.tipo, lat, lng, acc, tCel, ancora: S.ancora || null, alertasLocais: alertas, foto, hashAnt, hash };
+
+    S.seq++; st.ultimoSeq = S.seq;
+    await filaAdd({ seq: S.seq, rec });
+    S.ultHash = hash;
+    S.hist.push({ idLocal, t: tCel, data: new Date(tCel).toLocaleDateString('pt-BR'), tipo: st.tipo, hora: hhmmss(tCel), status: 'PENDENTE' });
+    salvar();
+
+    st.frame = null; $('cam').style.display = 'none'; $('btnCam').textContent = 'Abrir câmera';
+    const feitoTipo = st.tipo; st.tipo = null; montarTipos();
+    msg(feitoTipo + ' marcada às ' + hhmmss(tCel) + '. Enviando…', 'aviso');
+    await flush();
+    const ainda = (await filaTodos()).some(x => x.seq === st.ultimoSeq);
+    if (ainda) msg(feitoTipo + ' marcada às ' + hhmmss(tCel) + ' e guardada no celular. Será enviada quando houver internet.', 'aviso');
+  } catch (e) {
+    msg('Erro ao registrar: ' + e.message, 'erro');
+  }
+  st.enviando = false; validar(); renderHist();
+});
+
+/* ---------- admin ---------- */
+$('lnkAdmin').addEventListener('click', e => { e.preventDefault(); $('admin').classList.toggle('hide'); });
+$('btnObra').addEventListener('click', async () => {
+  if (!st.pos) { $('admMsg').textContent = 'Sem localização ainda.'; return; }
+  if (st.pos.acc > 30) { $('admMsg').textContent = 'Precisão atual ' + Math.round(st.pos.acc) + ' m — aguarde ficar abaixo de 30 m.'; return; }
+  $('admMsg').textContent = 'Salvando…';
+  const r = await api('obra', { pinAdmin: $('admPin').value, nome: $('admNome').value, raio: Number($('admRaio').value), lat: st.pos.lat, lng: st.pos.lng });
+  $('admMsg').textContent = r ? r.msg : 'Sem internet.';
+  if (r && r.ok) ping();
+});
+
+/* ---------- inicialização ---------- */
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+setRede(navigator.onLine);
+preencherColabs(); tela();
+if (S.token) iniciarGps();
+ping();
+setInterval(() => { if (document.visibilityState === 'visible') ping(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') ping(); });
+addEventListener('online', ping);
+addEventListener('offline', () => setRede(false));
+if (API_URL.indexOf('COLE_AQUI') === 0) msg('Configuração pendente: falta a URL do servidor (API_URL) no index.html.', 'erro');
+}
+</script>
+</body>
+</html>
