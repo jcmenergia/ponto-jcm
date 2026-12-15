@@ -366,7 +366,7 @@ function setRede(on) { st.online = on; const r = $('rede'); r.textContent = on ?
 
 /* ---------- relógio ---------- */
 function tick() { const d = new Date(); $('relogio').textContent = d.toLocaleTimeString('pt-BR'); $('hojeTxt').textContent = d.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' }); }
-tick(); setInterval(tick, 1000);
+tick(); setInterval(() => { tick(); if (st.almocoLib) validar(); }, 1000);
 
 /* ---------- telas ---------- */
 function tela() {
@@ -386,6 +386,8 @@ function montarTipos() {
   const feitos = hojeH.map(h => h.tipo);
   const prox = tipos.find(t => !feitos.includes(t));
   st.tipo = prox || null;
+  const saiu = prox === 'Retorno almoço' ? hojeH.find(h => h.tipo === 'Saída almoço') : null;
+  st.almocoLib = saiu ? saiu.t + (S.intervaloMin || 60) * 60000 : 0;
   const J = S.jornada && S.jornada.data === hoje() ? S.jornada.h : null;
   $('proxTipo').textContent = prox || 'Dia completo';
   const ph = $('proxHora'); ph.textContent = prox && J && J[prox] ? 'previsto ' + J[prox] : ''; ph.classList.toggle('hide', !ph.textContent);
@@ -420,7 +422,7 @@ async function renderHist() {
 async function ping() {
   const r = await api('ping', { token: S.token || '' }, 15000);
   if (!r || !r.ok) return;
-  S.obras = r.obras; S.tipos = r.tipos; S.precisaoMax = r.precisaoMax; S.colabs = r.colabs;
+  S.obras = r.obras; S.tipos = r.tipos; S.precisaoMax = r.precisaoMax; if (r.intervaloMin) S.intervaloMin = r.intervaloMin; S.colabs = r.colabs;
   if (r.jornadaHoje) S.jornada = { data: hoje(), h: r.jornadaHoje };
   if (r.tokenInvalido) { S.token = null; salvar(); msg('Este celular foi desativado. Ative novamente.', 'erro'); }
   if (r.hoje) r.hoje.forEach(x => { const h = S.hist.find(y => y.idLocal === x.idLocal); if (h) h.status = x.status; });
@@ -531,15 +533,20 @@ function carimbar(frame, linhas) {
 }
 
 /* ---------- bater ponto ---------- */
+function almocoFalta() { return st.almocoLib && Date.now() < st.almocoLib ? st.almocoLib - Date.now() : 0; }
 function validar() {
-  const ok = S.token && st.tipo && st.frame && st.pos && st.dentro && !st.enviando;
+  const falta = almocoFalta();
+  if (st.almocoLib && !falta) st.almocoLib = 0;
+  const ok = S.token && st.tipo && st.frame && st.pos && st.dentro && !st.enviando && !falta;
   $('btnBater').disabled = !ok;
   $('btnBater').textContent = st.enviando ? 'Registrando…' : !st.tipo ? 'Marcações de hoje completas'
+    : falta ? 'Retorno liberado às ' + new Date(st.almocoLib).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ' (faltam ' + Math.ceil(falta / 60000) + ' min)'
     : (st.pos && !st.dentro ? 'Fora da área — ponto bloqueado' : 'Bater ponto: ' + st.tipo);
 }
 
 $('btnBater').addEventListener('click', async () => {
   if ($('btnBater').disabled) return;
+  if (almocoFalta()) { validar(); return msg('O intervalo de almoço precisa ter no mínimo ' + (S.intervaloMin || 60) + ' minutos.', 'erro'); }
   st.enviando = true; validar(); msg('');
   try {
     const tCel = Date.now(), alertas = [];
