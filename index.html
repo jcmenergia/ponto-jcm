@@ -55,6 +55,11 @@ button{font:inherit;font-weight:800;border:0;border-radius:12px;min-height:48px;
 .small{font-size:13px;color:var(--sub)}
 a{color:var(--azul2)}
 .hide{display:none!important}
+.busca{display:flex;gap:8px}.busca button{width:auto;flex:none}
+#mapa{height:300px;border-radius:12px;margin-top:10px;background:#e6edf5;z-index:0}
+input[type=range]{padding:0;border:0;accent-color:var(--azul2)}
+.raios{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.raios button{width:auto;min-height:40px;padding:6px 12px;background:#e6edf5;color:var(--azul);font-weight:600}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -116,18 +121,29 @@ a{color:var(--azul2)}
     </section>
 
     <p class="small">Sem internet a marcação fica guardada no celular e é enviada sozinha quando o sinal voltar. Foto e localização são registradas só no momento da marcação.</p>
-    <p class="small"><a href="#" id="lnkAdmin">Administrador: cadastrar obra no local atual</a></p>
+    <p class="small"><a href="#" id="lnkAdmin">Administrador: cadastrar obra</a></p>
 
     <section class="card hide" id="admin">
-      <h2>Cadastrar obra aqui</h2>
-      <p class="small" style="margin-top:0">Fique no centro da obra, com internet. A posição atual vira o centro da cerca.</p>
+      <h2>Cadastrar obra</h2>
       <label for="admPin">PIN administrador</label>
       <input id="admPin" type="password" inputmode="numeric" autocomplete="off">
       <label for="admNome">Obra / cliente</label>
       <input id="admNome" type="text" placeholder="Ex.: Syngenta Uberlândia — CCM">
-      <label for="admRaio">Raio permitido (m)</label>
-      <input id="admRaio" type="number" value="150" min="20" max="2000" inputmode="numeric">
-      <button class="prim" id="btnObra" style="margin-top:12px">Cadastrar com posição atual</button>
+      <label for="admBusca">Local (endereço, cidade ou coordenadas)</label>
+      <div class="busca">
+        <input id="admBusca" type="search" placeholder="Ex.: Syngenta Uberlândia MG  ou  -18.9186, -48.2772">
+        <button class="sec" id="btnBusca" type="button">Buscar</button>
+      </div>
+      <div id="mapa"></div>
+      <div class="botoes" style="margin-top:8px">
+        <button class="sec" id="btnAqui" type="button">Usar minha posição</button>
+        <button class="sec" id="btnSat" type="button">Satélite</button>
+      </div>
+      <p class="small" id="admCoord" style="margin:8px 0 0">Toque no mapa para marcar o centro da obra.</p>
+      <label for="admRaio">Raio permitido: <b id="admRaioTxt">150 m</b></label>
+      <input id="admRaio" type="range" min="20" max="1000" step="10" value="150">
+      <div class="raios" id="raios"><button type="button" data-r="50">50 m</button><button type="button" data-r="100">100 m</button><button type="button" data-r="150">150 m</button><button type="button" data-r="300">300 m</button><button type="button" data-r="500">500 m</button></div>
+      <button class="prim" id="btnObra" style="margin-top:12px" disabled>Cadastrar obra</button>
       <div id="admMsg" class="small" style="margin-top:8px"></div>
     </section>
   </div>
@@ -401,14 +417,87 @@ $('btnBater').addEventListener('click', async () => {
 });
 
 /* ---------- admin ---------- */
-$('lnkAdmin').addEventListener('click', e => { e.preventDefault(); $('admin').classList.toggle('hide'); });
+/* Mapa (Leaflet + OpenStreetMap), carregado só quando o admin abre */
+const adm = { map: null, mk: null, circ: null, ponto: null, sat: false, ruas: null, img: null };
+function carregarLeaflet() {
+  if (window.L) return Promise.resolve();
+  return new Promise((res, rej) => {
+    const css = document.createElement('link'); css.rel = 'stylesheet';
+    css.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.append(css);
+    const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';
+    s.onload = res; s.onerror = rej; document.head.append(s);
+  });
+}
+async function abrirMapa() {
+  if (adm.map) { adm.map.invalidateSize(); return; }
+  try { await carregarLeaflet(); } catch (e) { $('admCoord').textContent = 'Mapa precisa de internet.'; return; }
+  const c = st.pos ? [st.pos.lat, st.pos.lng] : [-20.44, -48.01];
+  adm.map = L.map('mapa').setView(c, st.pos ? 16 : 12);
+  adm.ruas = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(adm.map);
+  adm.img = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: '© Esri' });
+  adm.map.on('click', e => marcar(e.latlng.lat, e.latlng.lng));
+}
+function marcar(lat, lng, zoom) {
+  adm.ponto = { lat, lng };
+  const r = Number($('admRaio').value);
+  if (!adm.mk) {
+    adm.mk = L.marker([lat, lng], { draggable: true }).addTo(adm.map);
+    adm.mk.on('drag', e => { const p = e.target.getLatLng(); adm.ponto = { lat: p.lat, lng: p.lng }; adm.circ.setLatLng(p); coordTxt(); });
+    adm.circ = L.circle([lat, lng], { radius: r, color: '#0f5296', fillColor: '#ffc20e', fillOpacity: .25, weight: 2 }).addTo(adm.map);
+  } else { adm.mk.setLatLng([lat, lng]); adm.circ.setLatLng([lat, lng]); }
+  if (zoom) adm.map.setView([lat, lng], zoom);
+  coordTxt(); $('btnObra').disabled = false;
+}
+function coordTxt() {
+  const p = adm.ponto; if (!p) return;
+  $('admCoord').textContent = 'Centro: ' + p.lat.toFixed(6) + ', ' + p.lng.toFixed(6) + ' — arraste o pino para ajustar.';
+}
+function setRaio(r) {
+  $('admRaio').value = r; $('admRaioTxt').textContent = r + ' m';
+  if (adm.circ) { adm.circ.setRadius(Number(r)); adm.map.fitBounds(adm.circ.getBounds(), { padding: [20, 20] }); }
+}
+$('admRaio').addEventListener('input', e => setRaio(e.target.value));
+$('raios').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setRaio(b.dataset.r); });
+
+async function buscarLocal() {
+  const q = $('admBusca').value.trim(); if (!q) return;
+  await abrirMapa(); if (!adm.map) return;
+  const m = q.match(/^\s*(-?\d{1,2}[.,]\d+)\s*[,; ]\s*(-?\d{1,3}[.,]\d+)\s*$/);
+  if (m) { marcar(Number(m[1].replace(',', '.')), Number(m[2].replace(',', '.')), 17); return; }
+  $('admCoord').textContent = 'Buscando…';
+  try {
+    const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&accept-language=pt-BR&q=' + encodeURIComponent(q));
+    const j = await r.json();
+    if (!j.length) { $('admCoord').textContent = 'Local não encontrado. Tente cidade + nome, ou cole as coordenadas do Google Maps.'; return; }
+    marcar(Number(j[0].lat), Number(j[0].lon), 16);
+    $('admCoord').textContent += ' (' + j[0].display_name.split(',').slice(0, 3).join(',') + ')';
+  } catch (e) { $('admCoord').textContent = 'Busca precisa de internet.'; }
+}
+$('btnBusca').addEventListener('click', buscarLocal);
+$('admBusca').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); buscarLocal(); } });
+$('btnAqui').addEventListener('click', async () => {
+  await abrirMapa();
+  if (!st.pos) { $('admCoord').textContent = 'Sem GPS no momento.'; return; }
+  marcar(st.pos.lat, st.pos.lng, 17);
+  $('admCoord').textContent += ' (GPS ±' + Math.round(st.pos.acc) + ' m)';
+});
+$('btnSat').addEventListener('click', () => {
+  if (!adm.map) return;
+  adm.sat = !adm.sat;
+  if (adm.sat) { adm.map.removeLayer(adm.ruas); adm.img.addTo(adm.map); $('btnSat').textContent = 'Mapa'; }
+  else { adm.map.removeLayer(adm.img); adm.ruas.addTo(adm.map); $('btnSat').textContent = 'Satélite'; }
+});
+
+$('lnkAdmin').addEventListener('click', e => {
+  e.preventDefault(); $('admin').classList.toggle('hide');
+  if (!$('admin').classList.contains('hide')) abrirMapa();
+});
 $('btnObra').addEventListener('click', async () => {
-  if (!st.pos) { $('admMsg').textContent = 'Sem localização ainda.'; return; }
-  if (st.pos.acc > 30) { $('admMsg').textContent = 'Precisão atual ' + Math.round(st.pos.acc) + ' m — aguarde ficar abaixo de 30 m.'; return; }
+  if (!adm.ponto) { $('admMsg').textContent = 'Marque o local no mapa.'; return; }
   $('admMsg').textContent = 'Salvando…';
-  const r = await api('obra', { pinAdmin: $('admPin').value, nome: $('admNome').value, raio: Number($('admRaio').value), lat: st.pos.lat, lng: st.pos.lng });
+  const r = await api('obra', { pinAdmin: $('admPin').value, nome: $('admNome').value, raio: Number($('admRaio').value), lat: adm.ponto.lat, lng: adm.ponto.lng });
   $('admMsg').textContent = r ? r.msg : 'Sem internet.';
-  if (r && r.ok) ping();
+  if (r && r.ok) { $('admNome').value = ''; ping(); }
 });
 
 /* ---------- inicialização ---------- */

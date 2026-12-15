@@ -1,6 +1,6 @@
 // Ponto JCM — guarda o app no celular para abrir sem internet.
 // Ao publicar uma versão nova do index.html, troque o número abaixo.
-const CACHE = 'ponto-jcm-v1';
+const CACHE = 'ponto-jcm-v2';
 const ARQUIVOS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
