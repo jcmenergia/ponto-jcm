@@ -172,6 +172,17 @@ details summary{cursor:pointer;font-weight:700;color:var(--azul);padding:6px 0}
       <div class="small" id="filaTxt" style="margin-top:6px"></div>
     </section>
 
+    <section class="card"><details id="ajDet"><summary>Esqueceu de bater o ponto? Pedir ajuste</summary>
+      <p class="small" style="margin-top:4px">O pedido vai para aprovação da JCM. Só vale depois de aprovado.</p>
+      <label for="ajData">Dia</label><input id="ajData" type="date">
+      <label for="ajTipo">Marcação</label><select id="ajTipo"><option>Entrada</option><option>Saída almoço</option><option>Retorno almoço</option><option>Saída</option></select>
+      <label for="ajHora">Horário correto</label><input id="ajHora" type="time">
+      <label for="ajMotivo">Motivo</label><input id="ajMotivo" maxlength="300" placeholder="Ex.: celular descarregou">
+      <button class="prim" id="btnAjuste" style="margin-top:12px">Enviar pedido</button>
+      <div id="ajMsg"></div>
+      <div class="lista" id="ajLista" style="margin-top:8px"></div>
+    </details></section>
+
     <section class="card" id="cardLembrete">
       <h2>Lembretes de ponto</h2>
       <p class="small" style="margin-top:0" id="lemTxt">Receba um aviso no horário de cada marcação e um lembrete se esquecer de bater o ponto.</p>
@@ -882,6 +893,29 @@ async function carregarHolerites() {
     d.append(info, acoes); L.append(d);
   });
 }
+
+/* ---------- pedido de ajuste de ponto ---------- */
+async function carregarAjustes() {
+  const r = await api('meusAjustes', { token: S.token }, 30000), L = $('ajLista');
+  if (!r || !r.ok) { L.innerHTML = ''; return; }
+  L.innerHTML = '';
+  r.lista.forEach(a => { const d = el('div'), t = el('span', a.status, 'tag');
+    t.style.background = a.status === 'Aprovado' ? '#e7f6ee' : a.status === 'Recusado' ? '#fdecea' : '#fff4cc';
+    const i = el('span', a.data.slice(0, 5) + ' · ' + a.tipo + ' ' + a.hora); if (a.obs) i.append(el('i', ' — ' + a.obs));
+    d.append(i, t); L.append(d); });
+}
+$('ajDet').addEventListener('toggle', () => { if ($('ajDet').open) { if (!$('ajData').value) { const d = new Date(); $('ajData').value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); } carregarAjustes(); } });
+$('btnAjuste').addEventListener('click', async () => {
+  const dt = $('ajData').value.split('-');
+  if (dt.length !== 3 || !$('ajHora').value) return box('ajMsg', 'Informe o dia e o horário.', 'erro');
+  if ($('ajMotivo').value.trim().length < 5) return box('ajMsg', 'Explique o motivo.', 'erro');
+  $('btnAjuste').disabled = true; box('ajMsg', 'Enviando…', 'aviso');
+  const r = await api('solicitarAjuste', { token: S.token, data: dt[2] + '/' + dt[1] + '/' + dt[0], tipo: $('ajTipo').value, hora: $('ajHora').value, motivo: $('ajMotivo').value.trim(), idLocal: uuid() }, 30000);
+  $('btnAjuste').disabled = false;
+  if (!r) return box('ajMsg', 'Sem internet. Tente quando tiver sinal.', 'erro');
+  box('ajMsg', r.msg, r.ok ? 'ok' : 'erro');
+  if (r.ok) { $('ajMotivo').value = ''; $('ajHora').value = ''; carregarAjustes(); }
+});
 
 /* ---------- assinatura eletrônica (espelho e holerite) ---------- */
 function mostrarAssEspelho(a, per) {
