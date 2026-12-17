@@ -23,6 +23,9 @@ header{background:var(--azul);color:#fff;padding:16px 18px 60px}
 #relogio{font-size:48px;font-weight:800;line-height:1.05;margin-top:14px}
 #hojeTxt{opacity:.8;text-transform:capitalize}
 #quem{margin-top:4px;font-weight:600}
+.rankTopo{display:inline-flex;align-items:center;gap:8px;margin-top:8px;padding:6px 12px;border-radius:99px;border:0;min-height:auto;width:auto;
+  background:rgba(255,255,255,.16);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.rankTopo b{color:var(--sol,#ffca02);font-size:16px}
 main{max-width:520px;margin:-44px auto 0;padding:0 16px calc(96px + env(safe-area-inset-bottom))}
 .card{background:var(--card);border-radius:16px;padding:16px;box-shadow:0 4px 18px rgba(1,100,54,.12);margin-bottom:12px}
 h2{font-size:15px;margin:0 0 10px;color:var(--sub);font-weight:600}
@@ -128,6 +131,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--azul);padding:6px 0}
   <div id="relogio">--:--:--</div>
   <div id="hojeTxt"></div>
   <div id="quem"></div>
+  <button type="button" id="rankTopo" class="rankTopo hide" aria-label="Ranking do ponto certo"></button>
 </header>
 
 <main>
@@ -419,6 +423,7 @@ function tela() {
   $('principal').classList.toggle('hide', !ativo);
   $('abas').classList.toggle('hide', !ativo);
   $('quem').textContent = ativo ? S.nome : '';
+  if (typeof mostrarRankTopo === 'function' && $('rankTopo')) mostrarRankTopo();
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   $('instalar').classList.toggle('hide', !!standalone);
   if (ativo) { montarTipos(); renderHist(); }
@@ -471,6 +476,7 @@ async function ping() {
   if (!r || !r.ok) return;
   S.obras = r.obras; S.tipos = r.tipos; S.precisaoMax = r.precisaoMax; if (r.intervaloMin) S.intervaloMin = r.intervaloMin; S.colabs = r.colabs;
   if (r.jornadaHoje) S.jornada = { data: hoje(), h: r.jornadaHoje };
+  if (r.ranking) { S.ranking = r.ranking; mostrarRankTopo(); }
   if (r.termo) S.termo = Object.assign({}, S.termo, r.termo, { texto: r.termo.texto || (S.termo && S.termo.texto) });
   if (r.tokenInvalido) { S.token = null; salvar(); msg('Este celular foi desativado. Ative novamente.', 'erro'); }
   if (r.hoje) r.hoje.forEach(x => { const h = S.hist.find(y => y.idLocal === x.idLocal); if (h) h.status = x.status; });
@@ -634,6 +640,19 @@ async function dadosAntifraude() {
   try { Object.assign(out, await Promise.race([st.rostoP || Promise.resolve({ rostoErro: 'sem_analise' }), new Promise(r => setTimeout(() => r({ rostoErro: 'tempo' }), 8000))])); } catch (e) { out.rostoErro = 'erro'; }
   return out;
 }
+
+/* ---------- ranking no topo ---------- */
+function mostrarRankTopo() {
+  const k = S.ranking, b = $('rankTopo');
+  if (!S.token || !k) { b.classList.add('hide'); return; }
+  b.innerHTML = '';
+  b.append(document.createTextNode('🏆 Ranking do ponto: '), el('b', k.pos + 'º'), document.createTextNode(' de ' + k.total + ' · ' + k.pontos + ' pts'));
+  b.classList.remove('hide');
+}
+$('rankTopo').addEventListener('click', () => { const k = S.ranking; if (!k) return;
+  msg('Você está em ' + k.pos + 'º de ' + k.total + ' no ranking do ponto certo deste mês, com ' + k.pontos + ' pontos (' +
+    (k.esquecimentos ? k.esquecimentos + (k.esquecimentos > 1 ? ' esquecimentos' : ' esquecimento') : 'nenhum esquecimento') + '). Cada marcação esquecida tira 10 pontos.', 'ok'); });
+mostrarRankTopo();
 
 /* ---------- férias e afastamentos ---------- */
 async function carregarAusencias() {
