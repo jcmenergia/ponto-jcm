@@ -193,6 +193,16 @@ details summary{cursor:pointer;font-weight:700;color:var(--azul);padding:6px 0}
       <div id="ajMsg"></div>
       <div class="lista" id="ajLista" style="margin-top:8px"></div>
     </details></section>
+    <section class="card"><details id="ausDet"><summary>Férias ou afastamento</summary>
+      <p class="small" style="margin-top:4px">Informe o dia em que você sai e o dia em que volta ao trabalho. Depois de aprovado, os dias entram no seu ponto automaticamente.</p>
+      <label for="ausTipo">Tipo</label><select id="ausTipo"><option>Férias</option><option>Afastamento INSS</option><option>Licença maternidade</option><option>Licença paternidade</option><option>Licença (outros)</option></select>
+      <label for="ausSaida">Primeiro dia fora</label><input id="ausSaida" type="date">
+      <label for="ausRetorno">Dia da volta ao trabalho</label><input id="ausRetorno" type="date">
+      <label for="ausObs">Observação (opcional)</label><input id="ausObs" maxlength="300">
+      <button class="prim" id="btnAus" style="margin-top:12px">Enviar pedido</button>
+      <div id="ausMsg"></div>
+      <div class="lista" id="ausLista" style="margin-top:8px"></div>
+    </details></section>
     <p class="small" style="text-align:center;margin:4px 0 12px"><button type="button" class="lnkT" id="btnTermo">Termo de privacidade</button></p>
 
     <section class="card" id="cardLembrete">
@@ -620,6 +630,30 @@ async function dadosAntifraude() {
   try { Object.assign(out, await Promise.race([st.rostoP || Promise.resolve({ rostoErro: 'sem_analise' }), new Promise(r => setTimeout(() => r({ rostoErro: 'tempo' }), 8000))])); } catch (e) { out.rostoErro = 'erro'; }
   return out;
 }
+
+/* ---------- férias e afastamentos ---------- */
+async function carregarAusencias() {
+  const r = await api('minhasAusencias', { token: S.token }, 30000), L = $('ausLista');
+  if (!r || !r.ok) { L.innerHTML = ''; return; }
+  L.innerHTML = '';
+  r.lista.forEach(a => { const d = el('div'), t = el('span', a.status, 'tag');
+    t.style.background = a.status === 'Aprovado' ? '#e7f6ee' : a.status === 'Recusado' ? '#fdecea' : '#fff4cc';
+    const i = el('span', a.tipo + ' · ' + a.saida.slice(0, 5) + ' a ' + a.retorno.slice(0, 5) + ' (' + a.dias + 'd)'); if (a.obsAdm) i.append(el('i', ' — ' + a.obsAdm));
+    d.append(i, t); L.append(d); });
+}
+$('ausDet').addEventListener('toggle', () => { if ($('ausDet').open) carregarAusencias(); });
+$('btnAus').addEventListener('click', async () => {
+  const s = $('ausSaida').value.split('-'), v = $('ausRetorno').value.split('-');
+  if (s.length !== 3 || v.length !== 3) return box('ausMsg', 'Informe o primeiro dia fora e o dia da volta.', 'erro');
+  if ($('ausRetorno').value <= $('ausSaida').value) return box('ausMsg', 'A volta precisa ser depois da saída.', 'erro');
+  $('btnAus').disabled = true; box('ausMsg', 'Enviando…', 'aviso');
+  const r = await api('solicitarAusencia', { token: S.token, tipo: $('ausTipo').value, saida: s[2] + '/' + s[1] + '/' + s[0], retorno: v[2] + '/' + v[1] + '/' + v[0],
+    obs: $('ausObs').value.trim(), idLocal: uuid() }, 30000);
+  $('btnAus').disabled = false;
+  if (!r) return box('ausMsg', 'Sem internet. Tente quando tiver sinal.', 'erro');
+  box('ausMsg', r.msg, r.ok ? 'ok' : 'erro');
+  if (r.ok) { $('ausObs').value = ''; carregarAusencias(); }
+});
 
 /* ---------- termo de privacidade (LGPD) ---------- */
 const termoPendente = () => !!(S.token && S.termo && !S.termo.aceito && Date.now() >= S.termo.desde);

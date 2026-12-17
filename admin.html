@@ -72,6 +72,8 @@ button.prim{background:var(--verde);color:#fff}button.perigo{background:#fdecea;
       <button type="button" data-t="obras">Obras</button>
       <button type="button" data-t="equipe">Equipe</button>
       <button type="button" data-t="espelho">Espelho</button>
+      <button type="button" data-t="ferias">Férias<span class="n hide" id="nAus"></span></button>
+      <button type="button" data-t="gerencial">Gerencial</button>
       <button type="button" data-t="alertas">Alertas<span class="n hide" id="nAl"></span></button>
       <button type="button" data-t="fechamento">Fechamento</button>
     </nav>
@@ -82,11 +84,15 @@ button.prim{background:var(--verde);color:#fff}button.perigo{background:#fdecea;
         <button class="kpi" type="button" data-ir="pontos"><b id="kSusp">–</b><span class="small">Marcações suspeitas</span></button>
         <button class="kpi" type="button" data-ir="ajustes"><b id="kAj">–</b><span class="small">Pedidos de ajuste</span></button>
         <button class="kpi" type="button" data-ir="atestados"><b id="kAte">–</b><span class="small">Atestados pendentes</span></button>
+        <button class="kpi" type="button" data-ir="ferias"><b id="kAus">–</b><span class="small">Férias/afastamentos pendentes</span></button>
         <button class="kpi" type="button" data-ir="alertas"><b id="kAl">–</b><span class="small">Alertas de jornada (7 dias)</span></button>
         <button class="kpi" type="button" data-ir="obras"><b id="kObras">–</b><span class="small">Obras ativas</span></button>
       </div>
       <section class="card"><h2 id="hojeTit">Equipe hoje</h2><div class="lista" id="hojeLista"><span class="small">Carregando…</span></div>
         <button type="button" id="btnAtualizar" style="margin-top:10px">Atualizar</button></section>
+      <section class="card"><h2>Avisos no WhatsApp</h2>
+        <p class="small" style="margin-top:0">Ponto suspeito ou bloqueado, pedido de ajuste, atestado e férias chegam no WhatsApp cadastrado na Config (envio a cada 5 min).</p>
+        <button type="button" id="btnTesteAviso">Enviar mensagem de teste</button><div id="avMsg"></div></section>
     </div>
 
     <!-- PONTOS -->
@@ -165,6 +171,25 @@ button.prim{background:var(--verde);color:#fff}button.perigo{background:#fdecea;
       </section>
     </div>
 
+    <!-- FÉRIAS -->
+    <div data-aba="ferias" class="hide">
+      <section class="card"><h2>Férias e afastamentos</h2>
+        <div class="abas" style="padding:0 0 6px"><button type="button" class="on" id="ausPend">Pendentes</button><button type="button" id="ausTodos">Todos</button></div>
+        <div class="lista" id="ausLista"></div><div id="ausMsg"></div></section>
+    </div>
+
+    <!-- GERENCIAL -->
+    <div data-aba="gerencial" class="hide">
+      <section class="card"><h2>Painel gerencial</h2>
+        <div class="filtros"><div><label for="gMes">Mês</label><input id="gMes" type="month"></div>
+          <div><button class="prim" type="button" id="btnGer" style="width:100%">Ver</button></div></div>
+        <div id="gKpi" class="grid g2" style="margin-top:12px"></div></section>
+      <section class="card"><h2>Horas por obra / cliente</h2><div id="gObras"><span class="small">Escolha o mês e toque em Ver.</span></div></section>
+      <section class="card"><h2>Por colaborador</h2>
+        <div class="abas" style="padding:0 0 6px" id="gOrd"><button type="button" class="on" data-o="htMin">Horas</button><button type="button" data-o="extrasMin">Extras</button><button type="button" data-o="atrasosMin">Atrasos</button><button type="button" data-o="absent">Faltas</button></div>
+        <div class="tabela" id="gColabs"></div></section>
+    </div>
+
     <!-- ALERTAS -->
     <div data-aba="alertas" class="hide">
       <section class="card"><h2>Alertas de jornada (CLT)</h2>
@@ -189,6 +214,11 @@ button.prim{background:var(--verde);color:#fff}button.perigo{background:#fdecea;
         <div class="filtros"><div><button type="button" id="btnAfd" style="width:100%">Baixar AFD</button></div>
           <div><button type="button" id="btnAej" style="width:100%">Baixar AEJ</button></div></div>
         <div id="arqMsg"></div></section>
+      <section class="card"><h2>Envio ao contador</h2>
+        <p class="small" style="margin-top:0">No 1º dia útil de cada mês o sistema gera, numa pasta do Drive, o resumo em PDF, a planilha e os espelhos de todos, e envia ao e-mail do contador (Config "E-mail contador"). Com "WhatsApp contador" cadastrado, aparece o botão para encaminhar o link pelo WhatsApp.</p>
+        <div class="filtros"><div><button class="prim" type="button" id="btnContador" style="width:100%">Gerar e enviar agora</button></div>
+          <div><a id="lnkZap" class="hide" target="_blank" rel="noopener"><button type="button" style="width:100%">Encaminhar no WhatsApp</button></a></div></div>
+        <div id="ctMsg"></div></section>
     </div>
   </div>
 </main>
@@ -238,7 +268,7 @@ async function entrar() {
     A.colabs.forEach(c => s.append(new Option(c.nome, c.id)));
   });
   $('pDe').value = $('pAte').value = $('nData').value = hojeISO();
-  const d = new Date(); $('eMes').value = $('alMes').value = $('fMes').value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  const d = new Date(); $('eMes').value = $('alMes').value = $('fMes').value = $('gMes').value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
   mostrar('hoje');
 }
 
@@ -246,7 +276,7 @@ async function entrar() {
 function mostrar(t) {
   document.querySelectorAll('[data-aba]').forEach(x => x.classList.toggle('hide', x.dataset.aba !== t));
   document.querySelectorAll('#abas button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
-  ({ hoje: carregarHoje, pontos: carregarPontos, ajustes: carregarAjustes, atestados: carregarAtestados, obras: carregarObras, equipe: carregarEquipe, espelho: () => {}, alertas: carregarAlertas, fechamento: () => {} })[t]();
+  ({ hoje: carregarHoje, pontos: carregarPontos, ajustes: carregarAjustes, atestados: carregarAtestados, obras: carregarObras, equipe: carregarEquipe, espelho: () => {}, alertas: carregarAlertas, fechamento: () => {}, ferias: carregarAus, gerencial: () => {} })[t]();
 }
 $('abas').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.t) mostrar(b.dataset.t); });
 document.querySelectorAll('[data-ir]').forEach(b => b.addEventListener('click', () => {
@@ -262,8 +292,9 @@ async function carregarHoje() {
   if (!r.ok) { L.textContent = r.msg; return; }
   $('hojeTit').textContent = 'Equipe hoje — ' + r.hoje;
   $('kSusp').textContent = r.pend.suspeitos; $('kAj').textContent = r.pend.ajustes; $('kAte').textContent = r.pend.atestados; $('kObras').textContent = r.obrasAtivas; $('kAl').textContent = r.pend.alertas || 0; contador('nAl', r.pend.alertas || 0);
+  $('kAus').textContent = r.pend.ausencias || 0; contador('nAus', r.pend.ausencias || 0);
   contador('nSusp', r.pend.suspeitos); contador('nAj', r.pend.ajustes); contador('nAte', r.pend.atestados);
-  document.querySelectorAll('.kpi').forEach((k, i) => k.classList.toggle('alerta', i < 4 && Number(k.querySelector('b').textContent) > 0));
+  document.querySelectorAll('.kpi').forEach((k, i) => k.classList.toggle('alerta', i < 5 && Number(k.querySelector('b').textContent) > 0));
   L.innerHTML = '';
   r.equipe.forEach(c => {
     const d = el('div'), a = el('div');
@@ -562,6 +593,84 @@ $('btnFechPdf').addEventListener('click', () => arquivo('fechamentoArquivo', { f
 $('btnFechCsv').addEventListener('click', () => arquivo('fechamentoArquivo', { formato: 'csv' }, 'fMsg'));
 $('btnAfd').addEventListener('click', () => arquivo('afd', {}, 'arqMsg'));
 $('btnAej').addEventListener('click', () => arquivo('aej', {}, 'arqMsg'));
+
+/* ---------- férias e afastamentos ---------- */
+A.ausSo = 'pendentes';
+async function carregarAus() {
+  const L = $('ausLista'); L.innerHTML = '<span class="small">Carregando…</span>';
+  $('ausPend').classList.toggle('on', A.ausSo === 'pendentes'); $('ausTodos').classList.toggle('on', A.ausSo !== 'pendentes');
+  const r = await adm('ausencias', { so: A.ausSo }); if (!r) return; L.innerHTML = '';
+  if (!r.lista.length) { L.append(el('span', A.ausSo === 'pendentes' ? 'Nenhum pedido pendente.' : 'Nenhum pedido.', 'small')); return; }
+  r.lista.forEach(x => {
+    const d = el('div'), a = el('div');
+    a.append(el('b', x.colab + ' · ' + x.tipo), el('div', 'Saída ' + x.saida + ' · volta ' + x.retorno + ' (' + x.dias + ' dias)', 'small'));
+    if (x.obs) a.append(el('div', '"' + x.obs + '"', 'small'));
+    if (x.obsAdm) a.append(el('div', 'Resposta: ' + x.obsAdm, 'small'));
+    const ac = el('div', null, 'acoes'); ac.append(tagStatus(x.status));
+    if (x.status === 'Pendente') {
+      const ap = el('button', 'Aprovar', 'prim'); ap.type = 'button'; ap.onclick = () => decidirAus(x, true);
+      const rc = el('button', 'Recusar', 'perigo'); rc.type = 'button'; rc.onclick = () => decidirAus(x, false);
+      ac.append(ap, rc);
+    }
+    d.append(a, ac); L.append(d);
+  });
+}
+async function decidirAus(x, aprovar) {
+  const obs = aprovar ? '' : (prompt('Motivo da recusa (o colaborador verá):') || '');
+  box('ausMsg', 'Salvando…', 'aviso');
+  const r = await adm('decidirAusencia', { id: x.id, aprovar, obs }); if (!r) return;
+  box('ausMsg', r.msg, r.ok ? 'ok' : 'erro'); if (r.ok) carregarAus();
+}
+$('ausPend').addEventListener('click', () => { A.ausSo = 'pendentes'; carregarAus(); });
+$('ausTodos').addEventListener('click', () => { A.ausSo = 'todos'; carregarAus(); });
+
+/* ---------- painel gerencial ---------- */
+A.ger = null; A.gerOrd = 'htMin';
+$('btnGer').addEventListener('click', async () => {
+  $('gObras').innerHTML = '<span class="small">Calculando…</span>'; $('gKpi').innerHTML = ''; $('gColabs').innerHTML = '';
+  const r = await adm('gerencial', { periodo: perDe('gMes') }, 120000); if (!r) return;
+  if (!r.ok) { $('gObras').textContent = r.msg; return; }
+  A.ger = r;
+  [['Horas trabalhadas', r.totais.ht], ['Horas extras', r.totais.extras], ['Atrasos + saídas antecipadas', r.totais.atrasos], ['Faltas (horas)', r.totais.faltas], ['Absenteísmo', r.totais.absent]]
+    .forEach(([k, v]) => { const c = el('div', null, 'kpi'); c.style.cursor = 'default'; c.append(el('b', v), el('span', k, 'small')); $('gKpi').append(c); });
+  const O = $('gObras'); O.innerHTML = '';
+  if (!r.obras.length) O.append(el('span', 'Nenhuma hora registrada no mês.', 'small'));
+  const max = Math.max(1, ...r.obras.map(o => o.min));
+  r.obras.forEach(o => {
+    const w = el('div'); w.style.margin = '8px 0';
+    const t = el('div'); t.style.cssText = 'display:flex;justify-content:space-between;gap:8px;font-size:14px';
+    t.append(el('b', o.nome), el('span', o.horas + ' h · ' + o.pessoas + (o.pessoas > 1 ? ' pessoas' : ' pessoa'), 'small'));
+    const bar = el('div'); bar.style.cssText = 'height:10px;border-radius:6px;background:#e6f2eb;margin-top:4px;overflow:hidden';
+    const f = el('div'); f.style.cssText = 'height:100%;background:var(--verde);width:' + Math.max(2, o.min / max * 100) + '%'; bar.append(f);
+    w.append(t, bar); O.append(w);
+  });
+  tabelaGer();
+});
+function tabelaGer() {
+  const r = A.ger; if (!r) return;
+  document.querySelectorAll('#gOrd button').forEach(b => b.classList.toggle('on', b.dataset.o === A.gerOrd));
+  const val = c => A.gerOrd === 'absent' ? parseFloat(c.absent.replace(',', '.')) : c[A.gerOrd];
+  const l = r.colabs.slice().sort((a, b) => val(b) - val(a));
+  const tb = document.createElement('table'), h = document.createElement('tr');
+  ['Colaborador', 'Dias trab.', 'Horas', 'Extras', 'Atrasos', 'Faltas', 'Absent.', 'Abonos'].forEach(c => h.append(el('th', c))); tb.append(h);
+  l.forEach(c => { const tr = document.createElement('tr'); tr.append(el('td', c.nome, 'p'));
+    [c.diasTrab, c.ht, c.extras, c.atrasos, c.faltas + (c.diasFalta ? ' (' + c.diasFalta + 'd)' : ''), c.absent, c.abonos].forEach(v => tr.append(el('td', v))); tb.append(tr); });
+  $('gColabs').innerHTML = ''; $('gColabs').append(tb);
+}
+$('gOrd').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { A.gerOrd = b.dataset.o; tabelaGer(); } });
+
+/* ---------- contador e avisos ---------- */
+$('btnContador').addEventListener('click', async () => {
+  if (!confirm('Gerar o fechamento de ' + perDe('fMes') + ' e enviar ao contador agora?')) return;
+  box('ctMsg', 'Gerando os arquivos (pode levar 1 minuto)…', 'aviso'); $('lnkZap').classList.add('hide');
+  const r = await adm('enviarContador', { periodo: perDe('fMes') }, 300000); if (!r) return;
+  box('ctMsg', r.msg + (r.pasta ? ' Pasta: ' + r.pasta : ''), r.ok ? 'ok' : 'erro');
+  if (r.wa) { $('lnkZap').href = r.wa; $('lnkZap').classList.remove('hide'); }
+});
+$('btnTesteAviso').addEventListener('click', async () => {
+  box('avMsg', 'Enviando…', 'aviso');
+  const r = await adm('testarAviso', {}, 60000); if (!r) return; box('avMsg', r.msg, r.ok ? 'ok' : 'erro');
+});
 
 if (A.sessao) entrar();
 }
