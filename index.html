@@ -26,6 +26,9 @@ header{background:var(--azul);color:#fff;padding:16px 18px 60px}
 .rankTopo{display:inline-flex;align-items:center;gap:8px;margin-top:8px;padding:6px 12px;border-radius:99px;border:0;min-height:auto;width:auto;
   background:rgba(255,255,255,.16);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .rankTopo b{color:var(--sol,#ffca02);font-size:16px}
+.rankLider{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:#fff4cc;outline:2px solid var(--sol,#ffca02)}
+.rankLider .c{font-size:28px}.rankLider b{display:block;font-size:18px;color:var(--verde,#016436)}
+.rankTopo .lid{opacity:.9;font-weight:400}
 .rankLista>div{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px}
 .rankLista>div:nth-child(odd){background:#f3f6f4}
 .rankLista>div.eu{background:#fff4cc;outline:2px solid var(--sol,#ffca02);font-weight:700}
@@ -330,8 +333,8 @@ details summary{cursor:pointer;font-weight:700;color:var(--azul);padding:6px 0}
   <div class="folha">
     <h3 id="rankTit">Ranking do ponto certo</h3>
     <p class="small" id="rankSub" style="margin:2px 0 10px"></p>
-    <div class="rankLista" id="rankLista"></div>
-    <p class="small" style="margin-top:10px">Todo mundo começa o mês com 100 pontos. Cada marcação esquecida (faltou bater ou precisou de ajuste) tira 10. As setas mostram quem subiu ou desceu desde o fim da semana passada.</p>
+    <div class="rankLider" id="rankLider"></div>
+    <p class="small" style="margin-top:10px">Todo mundo começa o mês com 100 pontos. Cada marcação esquecida (faltou bater ou precisou de ajuste) tira 10. A seta mostra quantas posições você subiu ou desceu desde o fim da semana passada.</p>
     <div class="botoes" style="margin-top:12px"><button type="button" class="prim" id="rankFechar">Fechar</button></div>
   </div>
 </div>
@@ -662,8 +665,10 @@ function mostrarRankTopo() {
   const k = S.ranking, b = $('rankTopo');
   if (!S.token || !k) { b.classList.add('hide'); return; }
   b.innerHTML = '';
-  b.append(document.createTextNode('🏆 Ranking do mês: '), el('b', k.pos + 'º'), document.createTextNode(' de ' + k.total + ' · ' + k.pontos + ' pts' +
-    (k.mov > 0 ? ' ▲' + k.mov : k.mov < 0 ? ' ▼' + (-k.mov) : '') + ' ›'));
+  b.append(document.createTextNode('🏆 Sua posição: '), el('b', k.pos + 'º'), document.createTextNode(' de ' + k.total + ' · ' + k.pontos + ' pts' +
+    (k.mov > 0 ? ' ▲' + k.mov : k.mov < 0 ? ' ▼' + (-k.mov) : '')));
+  if (k.lider && k.lider.length) b.append(el('span', ' · 👑 Líder: ' + k.lider.join(', '), 'lid'));
+  b.append(document.createTextNode(' ›'));
   b.classList.remove('hide');
 }
 $('rankTopo').addEventListener('click', () => { const k = S.ranking; if (!k) return;
@@ -671,11 +676,10 @@ $('rankTopo').addEventListener('click', () => { const k = S.ranking; if (!k) ret
   $('rankTit').textContent = 'Ranking do ponto certo — ' + mes;
   $('rankSub').textContent = 'Você está em ' + k.pos + 'º de ' + k.total + ', com ' + k.pontos + ' pontos (' +
     (k.esquecimentos ? k.esquecimentos + (k.esquecimentos > 1 ? ' esquecimentos' : ' esquecimento') : 'nenhum esquecimento') + ').';
-  const L = $('rankLista'); L.innerHTML = '';
-  (k.lista || []).forEach(x => { const d = el('div', null, x.eu ? 'eu' : '');
-    const mv = el('span', x.mov > 0 ? '▲' + x.mov : x.mov < 0 ? '▼' + (-x.mov) : '–', 'mv ' + (x.mov > 0 ? 'up' : x.mov < 0 ? 'dn' : 'eq'));
-    d.append(el('span', x.pos <= 3 ? ['🥇', '🥈', '🥉'][x.pos - 1] : x.pos + 'º', 'p'), el('span', x.nome + (x.eu ? ' (você)' : ''), 'n'), el('span', x.pontos + ' pts', 'pts'), mv);
-    L.append(d); });
+  const L = $('rankLider'), lid = k.lider || [], t = el('div');
+  L.innerHTML = ''; L.classList.toggle('hide', !lid.length);
+  t.append(el('span', lid.length > 1 ? 'Líderes do mês' : 'Líder do mês'), el('b', lid.join(', ')));
+  L.append(el('span', '👑', 'c'), t);
   $('rankModal').classList.remove('hide'); document.body.style.overflow = 'hidden'; });
 $('rankFechar').addEventListener('click', () => { $('rankModal').classList.add('hide'); document.body.style.overflow = ''; });
 mostrarRankTopo();
