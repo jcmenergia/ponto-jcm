@@ -1,8 +1,8 @@
 // Ponto JCM — guarda o app no celular para abrir sem internet.
 // Ao publicar uma versão nova do index.html, troque o número abaixo.
-const CACHE = 'ponto-jcm-v12';
+const CACHE = 'ponto-jcm-v13';
 const CACHE_IA = 'ponto-jcm-ia-1';   // conferência facial (biblioteca + modelos), não muda com as versões
-const ARQUIVOS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './logo.png'];
+const ARQUIVOS = ['./', './index.html', './admin.html', './manifest.json', './manifest-admin.json', './icon-192.png', './icon-512.png', './logo.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));
@@ -36,13 +36,14 @@ self.addEventListener('push', e => {
   try { const p = e.data ? e.data.json() : {}; d = p.data || p.notification || p; } catch (x) { d = { body: e.data && e.data.text() }; }
   e.waitUntil(self.registration.showNotification(d.title || 'Ponto JCM', {
     body: d.body || 'Hora de bater o ponto.', icon: './icon-192.png', badge: './icon-192.png',
-    vibrate: [400, 150, 400, 150, 800], tag: 'ponto-jcm', renotify: true, requireInteraction: true, data: { url: './index.html' }
+    vibrate: [400, 150, 400, 150, 800], tag: d.url && /admin/.test(d.url) ? 'ponto-jcm-admin' : 'ponto-jcm', renotify: true, requireInteraction: true, data: { url: d.url || './index.html' }
   }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => {
-    const w = ws.find(c => c.url.indexOf(self.registration.scope) === 0);
-    return w ? w.focus() : clients.openWindow('./index.html');
+    const alvo = (e.notification.data && e.notification.data.url) || './index.html', pag = alvo.replace('./', '');
+    const w = ws.find(c => c.url.indexOf(self.registration.scope) === 0 && c.url.indexOf(pag) >= 0);
+    return w ? w.focus() : clients.openWindow(alvo);
   }));
 });

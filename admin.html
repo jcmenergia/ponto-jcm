@@ -7,6 +7,9 @@
 <meta name="theme-color" content="#016436">
 <meta name="robots" content="noindex">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest-admin.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="JCM Admin">
 <style>
 :root{--verde:#016436;--verde2:#0b7a45;--sol:#ffca02;--bg:#f3f6f4;--ink:#10201a;--sub:#4d5f57;--linha:#e1e8e4;--erro:#b42318;--ok:#0a8a4a}
 *{box-sizing:border-box;min-width:0}
@@ -90,9 +93,11 @@ button.prim{background:var(--verde);color:#fff}button.perigo{background:#fdecea;
       </div>
       <section class="card"><h2 id="hojeTit">Equipe hoje</h2><div class="lista" id="hojeLista"><span class="small">Carregando…</span></div>
         <button type="button" id="btnAtualizar" style="margin-top:10px">Atualizar</button></section>
-      <section class="card"><h2>Avisos no WhatsApp</h2>
-        <p class="small" style="margin-top:0">Ponto suspeito ou bloqueado, pedido de ajuste, atestado e férias chegam no WhatsApp cadastrado na Config (envio a cada 5 min).</p>
-        <button type="button" id="btnTesteAviso">Enviar mensagem de teste</button><div id="avMsg"></div></section>
+      <section class="card"><h2>Avisos no celular</h2>
+        <p class="small" style="margin-top:0">Ponto suspeito ou bloqueado, pedido de ajuste, atestado e pedido de férias chegam como notificação neste celular (checagem a cada 5 min). No iPhone, adicione esta página à Tela de Início e abra por lá antes de ativar.</p>
+        <p class="small" id="pushTxt"></p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="prim" id="btnPushAdm">Ativar avisos neste celular</button><button type="button" id="btnTesteAviso">Enviar aviso de teste</button></div>
+        <div id="avMsg"></div></section>
     </div>
 
     <!-- PONTOS -->
@@ -188,6 +193,9 @@ button.prim{background:var(--verde);color:#fff}button.perigo{background:#fdecea;
       <section class="card"><h2>Por colaborador</h2>
         <div class="abas" style="padding:0 0 6px" id="gOrd"><button type="button" class="on" data-o="htMin">Horas</button><button type="button" data-o="extrasMin">Extras</button><button type="button" data-o="atrasosMin">Atrasos</button><button type="button" data-o="absent">Faltas</button></div>
         <div class="tabela" id="gColabs"></div></section>
+      <section class="card"><h2>Ranking do ponto certo</h2>
+        <p class="small" style="margin-top:0">100 pontos no mês; cada marcação esquecida (faltou no dia ou precisou de ajuste) tira 10. No app, cada colaborador vê só a própria posição.</p>
+        <div class="lista" id="gRank"></div></section>
     </div>
 
     <!-- ALERTAS -->
@@ -215,8 +223,8 @@ button.prim{background:var(--verde);color:#fff}button.perigo{background:#fdecea;
           <div><button type="button" id="btnAej" style="width:100%">Baixar AEJ</button></div></div>
         <div id="arqMsg"></div></section>
       <section class="card"><h2>Envio ao contador</h2>
-        <p class="small" style="margin-top:0">No 1º dia útil de cada mês o sistema gera, numa pasta do Drive, o resumo em PDF, a planilha e os espelhos de todos, e envia ao e-mail do contador (Config "E-mail contador"). Com "WhatsApp contador" cadastrado, aparece o botão para encaminhar o link pelo WhatsApp.</p>
-        <div class="filtros"><div><button class="prim" type="button" id="btnContador" style="width:100%">Gerar e enviar agora</button></div>
+        <p class="small" style="margin-top:0">No 1º dia útil de cada mês o sistema gera, numa pasta do Drive, o resumo em PDF, a planilha e os espelhos de todos, e manda o link para o seu WhatsApp. Com "WhatsApp contador" cadastrado na Config, aparece o botão para encaminhar ao contador com um toque.</p>
+        <div class="filtros"><div><button class="prim" type="button" id="btnContador" style="width:100%">Gerar agora</button></div>
           <div><a id="lnkZap" class="hide" target="_blank" rel="noopener"><button type="button" style="width:100%">Encaminhar no WhatsApp</button></a></div></div>
         <div id="ctMsg"></div></section>
     </div>
@@ -645,6 +653,10 @@ $('btnGer').addEventListener('click', async () => {
     w.append(t, bar); O.append(w);
   });
   tabelaGer();
+  const RK = $('gRank'); RK.innerHTML = '';
+  (r.ranking || []).forEach(x => { const d = el('div'), a = el('div');
+    a.append(el('b', x.pos + 'º · ' + x.nome), el('div', x.esquecimentos ? x.esquecimentos + ' esquecimento(s)' : 'nenhum esquecimento', 'small'));
+    d.append(a, el('span', x.pontos + ' pts', 'tag ' + (x.pontos >= 90 ? 't-ok' : x.pontos >= 70 ? 't-al' : 't-er'))); RK.append(d); });
 });
 function tabelaGer() {
   const r = A.ger; if (!r) return;
@@ -661,7 +673,7 @@ $('gOrd').addEventListener('click', e => { const b = e.target.closest('button');
 
 /* ---------- contador e avisos ---------- */
 $('btnContador').addEventListener('click', async () => {
-  if (!confirm('Gerar o fechamento de ' + perDe('fMes') + ' e enviar ao contador agora?')) return;
+  if (!confirm('Gerar o fechamento de ' + perDe('fMes') + ' agora?')) return;
   box('ctMsg', 'Gerando os arquivos (pode levar 1 minuto)…', 'aviso'); $('lnkZap').classList.add('hide');
   const r = await adm('enviarContador', { periodo: perDe('fMes') }, 300000); if (!r) return;
   box('ctMsg', r.msg + (r.pasta ? ' Pasta: ' + r.pasta : ''), r.ok ? 'ok' : 'erro');
@@ -670,6 +682,36 @@ $('btnContador').addEventListener('click', async () => {
 $('btnTesteAviso').addEventListener('click', async () => {
   box('avMsg', 'Enviando…', 'aviso');
   const r = await adm('testarAviso', {}, 60000); if (!r) return; box('avMsg', r.msg, r.ok ? 'ok' : 'erro');
+});
+
+/* ---------- avisos (push) neste celular ---------- */
+const FB = { apiKey: 'AIzaSyDIf1ZbL5BvDkM04Mu3cazMP2LhoRcw8oo', authDomain: 'ponto-jcm.firebaseapp.com', projectId: 'ponto-jcm',
+  storageBucket: 'ponto-jcm.firebasestorage.app', messagingSenderId: '934593037430', appId: '1:934593037430:web:c0df64793187ec4746cb57' };
+const VAPID = 'BJMNP7-3ESDtB-K4WN3obp2Cz6PDSOff9TpjN2tl_BCUqzxr8QYIv_r-DRgvcdYNhBUpxuIcYfhSgCH7ZccVLAU';
+function carregarScript(src) { return new Promise((ok, erro) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = erro; document.head.append(s); }); }
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+(function () {
+  const suporta = 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window;
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (!suporta) $('pushTxt').textContent = standalone ? 'Este aparelho não suporta notificações.' : 'Para receber avisos no iPhone: Compartilhar > Adicionar à Tela de Início, abra o "JCM Admin" e ative aqui.';
+  else if (Notification.permission === 'granted' && localStorage.getItem('pontoAdmPush')) $('pushTxt').textContent = 'Avisos ativados neste celular.';
+})();
+$('btnPushAdm').addEventListener('click', async () => {
+  try {
+    $('btnPushAdm').disabled = true; box('avMsg', 'Ativando…', 'aviso');
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') return box('avMsg', 'Permissão negada. Libere as notificações deste app nas configurações do celular.', 'erro');
+    await carregarScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
+    await carregarScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
+    if (!firebase.apps.length) firebase.initializeApp(FB);
+    const reg = await navigator.serviceWorker.ready;
+    const fcm = await firebase.messaging().getToken({ vapidKey: VAPID, serviceWorkerRegistration: reg });
+    if (!fcm) throw new Error('sem token');
+    const r = await adm('pushAdmin', { fcm, ua: navigator.userAgent });
+    if (!r) return; box('avMsg', r.msg, r.ok ? 'ok' : 'erro');
+    if (r.ok) { try { localStorage.setItem('pontoAdmPush', '1'); } catch (e) {} $('pushTxt').textContent = 'Avisos ativados neste celular.'; }
+  } catch (e) { box('avMsg', 'Não foi possível ativar: ' + e.message, 'erro'); }
+  finally { $('btnPushAdm').disabled = false; }
 });
 
 if (A.sessao) entrar();

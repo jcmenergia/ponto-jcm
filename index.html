@@ -83,6 +83,9 @@ nav.abas button.on{color:var(--azul);box-shadow:inset 0 3px 0 var(--sol)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .assina{position:fixed;inset:0;background:rgba(10,25,18,.55);z-index:50;display:flex;align-items:flex-end;justify-content:center}
 .assina .folha{background:#fff;width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:96vh;overflow:auto}
+.rank{display:flex;align-items:center;gap:14px;border-radius:14px;padding:12px 14px;margin:0 0 12px;background:linear-gradient(135deg,#016436,#0b7a45);color:#fff}
+.rank .pos{font-size:34px;font-weight:800;line-height:1;color:var(--sol,#ffca02);min-width:58px;text-align:center}
+.rank b{display:block;font-size:15px}.rank span{font-size:13px;opacity:.9}
 .termo{max-height:46vh;overflow-y:auto;font-size:13.5px;line-height:1.5;border:1.5px solid #e1e8e4;border-radius:12px;padding:10px 12px;margin:8px 0 10px}
 .termo h4{margin:10px 0 2px;font-size:14px;color:var(--verde,#016436)}.termo h4:first-child{margin-top:0}.termo p{margin:0}
 .chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin:8px 0;font-weight:600;color:var(--ink)}
@@ -251,7 +254,8 @@ details summary{cursor:pointer;font-weight:700;color:var(--azul);padding:6px 0}
     <section class="card">
       <div class="mesnav"><button class="sec" id="mesAnt" aria-label="Mês anterior">‹</button><b id="mesTxt"></b><button class="sec" id="mesProx" aria-label="Próximo mês">›</button></div>
     </section>
-    <section class="card"><h2>Resumo do mês</h2><div class="totais" id="espTot"><span class="small">Carregando…</span></div></section>
+    <section class="card"><h2>Resumo do mês</h2><div id="espRank" class="rank hide"></div>
+      <div class="totais" id="espTot"><span class="small">Carregando…</span></div></section>
     <section class="card"><h2>Calendário</h2>
       <div class="cal" id="espCal"></div>
       <div class="leg"><span><i style="background:#cfe9da"></i>Normal</span><span><i style="background:#ffe58a"></i>Atraso</span><span><i style="background:#c9daff"></i>Extra</span><span><i style="background:#f7c6c1"></i>Falta</span><span><i style="background:#e8ecea"></i>Folga/feriado</span></div>
@@ -922,7 +926,13 @@ async function carregarEspelho() {
   const T = r.tot;
   const itens = [['Horas trabalhadas', T.ht], ['Carga do mês', T.ch], ['Saldo', T.saldo, T.saldo[0] === '-'],
     ['Extra ' + r.pn + '%', T.exn], ['Extra ' + r.pf + '%', T.exf], ['Adicional noturno', T.en],
-    ['Atrasos', T.at], ['Saídas antecipadas', T.sa], ['Faltas', T.fa + (T.diasFalta ? ' · ' + T.diasFalta + 'd' : '')], ['Dias abonados', String(T.abonos)]];
+    ['Atrasos', T.at], ['Saídas antecipadas', T.sa], ['Faltas', T.fa + (T.diasFalta ? ' · ' + T.diasFalta + 'd' : '')], ['Absenteísmo', T.absent || '0%'], ['Dias abonados', String(T.abonos)]];
+  const RK = $('espRank'); RK.innerHTML = ''; RK.classList.toggle('hide', !r.ranking);
+  if (r.ranking) { const k = r.ranking, txt = el('div');
+    txt.append(el('b', 'Ranking do ponto certo'), el('span', k.pontos + ' pontos · ' + (k.esquecimentos ? k.esquecimentos + (k.esquecimentos > 1 ? ' esquecimentos' : ' esquecimento') + ' no mês' : 'nenhum esquecimento no mês 👏')),
+      el('span', 'Cada marcação esquecida tira 10 pontos.'));
+    txt.querySelectorAll('span').forEach(x => x.style.display = 'block');
+    RK.append(el('div', k.pos + 'º', 'pos'), txt); RK.title = k.pos + 'º de ' + k.total; txt.querySelector('b').textContent += ' · ' + k.pos + 'º de ' + k.total; }
   $('espTot').innerHTML = '';
   itens.forEach(([k, v, neg]) => { const d = el('div', null, neg ? 'neg' : ''); d.append(el('b', v), el('span', k)); $('espTot').append(d); });
   const tb = document.createElement('table'), cab = ['Data', 'Pontos', 'HT', 'EX ' + r.pn + '%', 'EX ' + r.pf + '%', 'AT', 'SA', 'EN', 'FA'];
