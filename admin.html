@@ -470,7 +470,7 @@ async function carregarEquipe() {
       el('div', c.celular ? 'Celular ' + c.aparelho + ' · último contato ' + (c.ultimo || '—') : 'Sem celular ativo', 'small'));
     const ac = el('div', null, 'acoes');
     ac.append(el('span', c.lembretes ? 'Lembretes ligados' : 'Lembretes desligados', 'tag ' + (c.lembretes ? 't-ok' : 't-al')));
-    ac.append(el('span', c.termo ? 'Termo aceito ' + c.termo.em.slice(0, 10) + (c.termo.bio ? ' · biometria autorizada' : ' · sem biometria') : 'Termo não aceito', 'tag ' + (c.termo ? 't-ok' : 't-al')));
+    ac.append(el('span', c.termo ? 'Termo aceito em ' + c.termo.em.slice(0, 10) : 'Termo não aceito', 'tag ' + (c.termo ? 't-ok' : 't-al')));
     ac.append(el('span', c.rosto ? 'Rosto cadastrado' : 'Sem cadastro facial', 'tag ' + (c.rosto ? 't-ok' : 't-al')));
     if (c.rosto) {
       if (c.rosto.foto) { const f = el('a', 'Foto de referência'); f.href = c.rosto.foto; f.target = '_blank'; f.rel = 'noopener'; f.className = 'small'; ac.append(f); }

@@ -193,7 +193,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--azul);padding:6px 0}
       <div id="ajMsg"></div>
       <div class="lista" id="ajLista" style="margin-top:8px"></div>
     </details></section>
-    <p class="small" style="text-align:center;margin:4px 0 12px"><button type="button" class="lnkT" id="btnTermo">Termo de privacidade e conferência facial</button></p>
+    <p class="small" style="text-align:center;margin:4px 0 12px"><button type="button" class="lnkT" id="btnTermo">Termo de privacidade</button></p>
 
     <section class="card" id="cardLembrete">
       <h2>Lembretes de ponto</h2>
@@ -306,11 +306,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--azul);padding:6px 0}
   <div class="folha">
     <h3 id="termoTit">Termo de privacidade</h3>
     <div class="termo" id="termoCorpo"></div>
-    <label class="chk"><input type="checkbox" id="termoCiente"> Li o termo e estou ciente de como meus dados são usados no controle de ponto.</label>
-    <fieldset class="bio"><legend>Conferência facial (opcional)</legend>
-      <label class="chk"><input type="radio" name="termoBio" value="sim"> Autorizo a conferência do meu rosto nas selfies do ponto.</label>
-      <label class="chk"><input type="radio" name="termoBio" value="nao"> Não autorizo. A empresa confere a foto manualmente.</label>
-    </fieldset>
+    <label class="chk"><input type="checkbox" id="termoCiente"> Li o termo, estou ciente e aceito as condições de uso dos meus dados no controle de ponto.</label>
     <div id="termoMsg"></div>
     <div class="botoes" style="margin-top:12px"><button type="button" class="sec hide" id="termoFechar">Fechar</button><button type="button" class="prim" id="termoAceitar">Aceitar e continuar</button></div>
   </div>
@@ -545,7 +541,7 @@ function avaliarGps() {
 $('btnCam').addEventListener('click', async () => {
   try {
     pararCam();
-    if (S.termo && S.termo.bio) carregarIA().catch(() => {});
+    carregarIA().catch(() => {});
     st.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 720 } }, audio: false });
     $('video').srcObject = st.stream; $('video').classList.remove('hide'); $('foto').classList.add('hide');
     $('cam').style.display = 'block'; $('btnCap').disabled = false; st.frame = null; validar();
@@ -601,7 +597,6 @@ function carregarIA() {
   return iaP;
 }
 async function analisarRosto(canvas) {
-  if (!(S.termo && S.termo.bio)) return { rostoErro: 'sem_consentimento' };   // sem autorização: nem processa o rosto
   const t = $('rostoTxt'); t.classList.remove('hide'); t.textContent = 'Conferindo o rosto…';
   try {
     await carregarIA();
@@ -635,26 +630,23 @@ function abrirTermo(obrig) {
   else { $('termoTit').textContent = T.titulo; T.secoes.forEach(([h, p]) => { C.append(el('h4', h), el('p', p)); });
     C.append(el('p', 'Versão ' + T.versao + (S.termo.aceito ? ' · aceito em ' + S.termo.em : ''), 'small')); }
   $('termoCiente').checked = !!(S.termo && S.termo.aceito);
-  document.querySelectorAll('input[name=termoBio]').forEach(i => { i.checked = S.termo && S.termo.aceito ? (i.value === 'sim') === !!S.termo.bio : false; });
   $('termoFechar').classList.toggle('hide', !!obrig);
-  $('termoAceitar').textContent = S.termo && S.termo.aceito ? 'Salvar minha escolha' : 'Aceitar e continuar';
+  $('termoAceitar').textContent = 'Aceitar e continuar';
+  $('termoAceitar').classList.toggle('hide', !!(S.termo && S.termo.aceito)); $('termoCiente').disabled = !!(S.termo && S.termo.aceito);
   box('termoMsg'); $('termoModal').classList.remove('hide'); document.body.style.overflow = 'hidden'; C.scrollTop = 0;
 }
 $('btnTermo').addEventListener('click', () => abrirTermo(termoPendente()));
 $('termoFechar').addEventListener('click', () => { $('termoModal').classList.add('hide'); document.body.style.overflow = ''; });
 $('termoAceitar').addEventListener('click', async () => {
   if (!S.termo || !S.termo.texto) return box('termoMsg', 'Conecte-se à internet para carregar o termo.', 'erro');
-  if (!$('termoCiente').checked) return box('termoMsg', 'Marque que leu e está ciente do termo.', 'erro');
-  const b = document.querySelector('input[name=termoBio]:checked');
-  if (!b) return box('termoMsg', 'Escolha se autoriza ou não a conferência facial.', 'erro');
+  if (!$('termoCiente').checked) return box('termoMsg', 'Marque que leu, está ciente e aceita o termo.', 'erro');
   $('termoAceitar').disabled = true; box('termoMsg', 'Enviando…', 'aviso');
-  const r = await api('aceitarTermo', { token: S.token, ciente: true, bio: b.value === 'sim', hash: S.termo.hash }, 30000);
+  const r = await api('aceitarTermo', { token: S.token, ciente: true, hash: S.termo.hash }, 30000);
   $('termoAceitar').disabled = false;
   if (!r) return box('termoMsg', 'Sem internet. O aceite precisa de conexão; tente quando tiver sinal.', 'erro');
   if (!r.ok) return box('termoMsg', r.msg, 'erro');
   S.termo = Object.assign({}, S.termo, r.termo, { texto: S.termo.texto }); salvar();
   $('termoModal').classList.add('hide'); document.body.style.overflow = ''; msg(r.msg, 'ok');
-  if (S.termo.bio) carregarIA().catch(() => {});
 });
 
 /* ---------- comprovante ---------- */
@@ -1186,7 +1178,7 @@ if (S.token) iniciarGps();
 ping();
 setInterval(() => { if (document.visibilityState === 'visible') { ping(); checarTermo(); } }, 60000);
 // baixa a conferência facial em segundo plano (fica guardada para usar sem internet)
-setTimeout(() => { if (S.token && navigator.onLine && S.termo && S.termo.bio) carregarIA().catch(() => {}); }, 8000);
+setTimeout(() => { if (S.token && navigator.onLine) carregarIA().catch(() => {}); }, 8000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') ping(); });
 addEventListener('online', ping);
 addEventListener('offline', () => setRede(false));

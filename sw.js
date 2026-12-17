@@ -1,6 +1,6 @@
 // Ponto JCM — guarda o app no celular para abrir sem internet.
 // Ao publicar uma versão nova do index.html, troque o número abaixo.
-const CACHE = 'ponto-jcm-v10';
+const CACHE = 'ponto-jcm-v11';
 const CACHE_IA = 'ponto-jcm-ia-1';   // conferência facial (biblioteca + modelos), não muda com as versões
 const ARQUIVOS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './logo.png'];
 
