@@ -26,6 +26,12 @@ header{background:var(--azul);color:#fff;padding:16px 18px 60px}
 .rankTopo{display:inline-flex;align-items:center;gap:8px;margin-top:8px;padding:6px 12px;border-radius:99px;border:0;min-height:auto;width:auto;
   background:rgba(255,255,255,.16);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .rankTopo b{color:var(--sol,#ffca02);font-size:16px}
+.rankLista>div{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px}
+.rankLista>div:nth-child(odd){background:#f3f6f4}
+.rankLista>div.eu{background:#fff4cc;outline:2px solid var(--sol,#ffca02);font-weight:700}
+.rankLista .p{width:34px;text-align:center;font-weight:800;color:var(--verde,#016436);font-size:16px}
+.rankLista .n{flex:1}.rankLista .pts{font-weight:700}
+.rankLista .mv{width:38px;text-align:right;font-size:13px;font-weight:700}.mv.up{color:#0a8a4a}.mv.dn{color:#b42318}.mv.eq{color:#8a9a92}
 main{max-width:520px;margin:-44px auto 0;padding:0 16px calc(96px + env(safe-area-inset-bottom))}
 .card{background:var(--card);border-radius:16px;padding:16px;box-shadow:0 4px 18px rgba(1,100,54,.12);margin-bottom:12px}
 h2{font-size:15px;margin:0 0 10px;color:var(--sub);font-weight:600}
@@ -317,6 +323,16 @@ details summary{cursor:pointer;font-weight:700;color:var(--azul);padding:6px 0}
     <input id="assPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8">
     <div id="assMsg"></div>
     <div class="botoes" style="margin-top:14px"><button type="button" class="sec" id="assCancelar">Cancelar</button><button type="button" class="prim" id="assOk">Assinar</button></div>
+  </div>
+</div>
+
+<div class="assina hide" id="rankModal" role="dialog" aria-modal="true" aria-labelledby="rankTit">
+  <div class="folha">
+    <h3 id="rankTit">Ranking do ponto certo</h3>
+    <p class="small" id="rankSub" style="margin:2px 0 10px"></p>
+    <div class="rankLista" id="rankLista"></div>
+    <p class="small" style="margin-top:10px">Todo mundo começa o mês com 100 pontos. Cada marcação esquecida (faltou bater ou precisou de ajuste) tira 10. As setas mostram quem subiu ou desceu desde o fim da semana passada.</p>
+    <div class="botoes" style="margin-top:12px"><button type="button" class="prim" id="rankFechar">Fechar</button></div>
   </div>
 </div>
 
@@ -646,12 +662,22 @@ function mostrarRankTopo() {
   const k = S.ranking, b = $('rankTopo');
   if (!S.token || !k) { b.classList.add('hide'); return; }
   b.innerHTML = '';
-  b.append(document.createTextNode('🏆 Ranking do ponto: '), el('b', k.pos + 'º'), document.createTextNode(' de ' + k.total + ' · ' + k.pontos + ' pts'));
+  b.append(document.createTextNode('🏆 Ranking do mês: '), el('b', k.pos + 'º'), document.createTextNode(' de ' + k.total + ' · ' + k.pontos + ' pts' +
+    (k.mov > 0 ? ' ▲' + k.mov : k.mov < 0 ? ' ▼' + (-k.mov) : '') + ' ›'));
   b.classList.remove('hide');
 }
 $('rankTopo').addEventListener('click', () => { const k = S.ranking; if (!k) return;
-  msg('Você está em ' + k.pos + 'º de ' + k.total + ' no ranking do ponto certo deste mês, com ' + k.pontos + ' pontos (' +
-    (k.esquecimentos ? k.esquecimentos + (k.esquecimentos > 1 ? ' esquecimentos' : ' esquecimento') : 'nenhum esquecimento') + '). Cada marcação esquecida tira 10 pontos.', 'ok'); });
+  const mes = new Date().toLocaleDateString('pt-BR', { month: 'long' });
+  $('rankTit').textContent = 'Ranking do ponto certo — ' + mes;
+  $('rankSub').textContent = 'Você está em ' + k.pos + 'º de ' + k.total + ', com ' + k.pontos + ' pontos (' +
+    (k.esquecimentos ? k.esquecimentos + (k.esquecimentos > 1 ? ' esquecimentos' : ' esquecimento') : 'nenhum esquecimento') + ').';
+  const L = $('rankLista'); L.innerHTML = '';
+  (k.lista || []).forEach(x => { const d = el('div', null, x.eu ? 'eu' : '');
+    const mv = el('span', x.mov > 0 ? '▲' + x.mov : x.mov < 0 ? '▼' + (-x.mov) : '–', 'mv ' + (x.mov > 0 ? 'up' : x.mov < 0 ? 'dn' : 'eq'));
+    d.append(el('span', x.pos <= 3 ? ['🥇', '🥈', '🥉'][x.pos - 1] : x.pos + 'º', 'p'), el('span', x.nome + (x.eu ? ' (você)' : ''), 'n'), el('span', x.pontos + ' pts', 'pts'), mv);
+    L.append(d); });
+  $('rankModal').classList.remove('hide'); document.body.style.overflow = 'hidden'; });
+$('rankFechar').addEventListener('click', () => { $('rankModal').classList.add('hide'); document.body.style.overflow = ''; });
 mostrarRankTopo();
 
 /* ---------- férias e afastamentos ---------- */
