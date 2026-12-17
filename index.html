@@ -28,7 +28,8 @@ header{background:var(--azul);color:#fff;padding:16px 18px 60px}
 .rankTopo b{color:var(--sol,#ffca02);font-size:16px}
 .rankLider{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:#fff4cc;outline:2px solid var(--sol,#ffca02)}
 .rankLider .c{font-size:28px}.rankLider b{display:block;font-size:18px;color:var(--verde,#016436)}
-.rankTopo .lid{opacity:.9;font-weight:400}
+.rankTopo.duas{flex-direction:column;align-items:flex-start;gap:2px;border-radius:14px;text-align:left}
+.rankTopo .lid{opacity:.92;font-weight:400;font-size:13px}
 .rankLista>div{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px}
 .rankLista>div:nth-child(odd){background:#f3f6f4}
 .rankLista>div.eu{background:#fff4cc;outline:2px solid var(--sol,#ffca02);font-weight:700}
@@ -665,10 +666,13 @@ function mostrarRankTopo() {
   const k = S.ranking, b = $('rankTopo');
   if (!S.token || !k) { b.classList.add('hide'); return; }
   b.innerHTML = '';
-  b.append(document.createTextNode('🏆 Sua posição: '), el('b', k.pos + 'º'), document.createTextNode(' de ' + k.total + ' · ' + k.pontos + ' pts' +
-    (k.mov > 0 ? ' ▲' + k.mov : k.mov < 0 ? ' ▼' + (-k.mov) : '')));
-  if (k.lider && k.lider.length) b.append(el('span', ' · 👑 Líder: ' + k.lider.join(', '), 'lid'));
-  b.append(document.createTextNode(' ›'));
+  const l1 = el('span');
+  l1.append(document.createTextNode('🏆 Sua posição: '), el('b', k.pos + 'º'), document.createTextNode(' de ' + k.total + ' · ' + k.pontos + ' pts' +
+    (k.mov > 0 ? ' ▲' + k.mov : k.mov < 0 ? ' ▼' + (-k.mov) : '') + ' ›'));
+  b.append(l1);
+  const temLider = !!(k.lider && k.lider.length);
+  if (temLider) b.append(el('span', '👑 Líder do mês: ' + k.lider.join(', '), 'lid'));
+  b.classList.toggle('duas', temLider);
   b.classList.remove('hide');
 }
 $('rankTopo').addEventListener('click', () => { const k = S.ranking; if (!k) return;
