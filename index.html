@@ -117,6 +117,8 @@ fieldset.bio{border:1.5px solid #e1e8e4;border-radius:12px;padding:4px 12px 6px;
 button.lnkT{background:none;border:0;color:var(--sub);text-decoration:underline;font-weight:600;min-height:auto;width:auto;padding:6px;cursor:pointer}
 .hist button.lnk{background:none;border:0;padding:0;margin-left:8px;color:var(--verde,#016436);font-weight:700;font-size:13px;min-height:auto;width:auto;text-decoration:underline;cursor:pointer}
 .assina h3{margin:0 0 4px;font-size:18px;color:var(--azul)}
+.assGrav{margin-top:8px;padding:10px;border:2px solid #9fb2c6;border-radius:12px;background:#fff;text-align:center}
+.assGrav img{display:block;max-width:100%;max-height:120px;margin:6px auto}
 #assCanvas{width:100%;height:190px;border:2px dashed #9fb2c6;border-radius:12px;background:#fff;touch-action:none;display:block;margin-top:8px}
 .assLinha{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--sub);margin-top:4px}
 .assLinha button{width:auto;min-height:34px;padding:6px 12px;font-size:14px}
@@ -328,8 +330,16 @@ details summary{cursor:pointer;font-weight:700;color:var(--azul);padding:6px 0}
   <div class="folha">
     <h3 id="assTit">Assinar</h3>
     <p class="small" id="assSub" style="margin:0"></p>
-    <canvas id="assCanvas" aria-label="Quadro para assinar com o dedo"></canvas>
-    <div class="assLinha"><span>Assine com o dedo dentro do quadro</span><button type="button" class="sec" id="assLimpar">Limpar</button></div>
+    <div class="assGrav hide" id="assGrav">
+      <span class="small">Sua assinatura gravada</span>
+      <img id="assGravImg" alt="Assinatura gravada">
+      <button type="button" class="linkbtn" id="assNova">Assinar de novo</button>
+    </div>
+    <div id="assQuadro">
+      <canvas id="assCanvas" aria-label="Quadro para assinar com o dedo"></canvas>
+      <div class="assLinha"><span>Assine com o dedo dentro do quadro</span><button type="button" class="sec" id="assLimpar">Limpar</button></div>
+      <label class="chk"><input type="checkbox" id="assGravar" checked> <span>Gravar esta assinatura para os próximos documentos</span></label>
+    </div>
     <label class="chk"><input type="checkbox" id="assDecl"> <span id="assDeclTxt"></span></label>
     <label for="assPin">Seu PIN</label>
     <input id="assPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8">
@@ -366,7 +376,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--azul);padding:6px 0}
 <script>
 {
 /* ====== CONFIGURAÇÃO: cole aqui a URL do App da Web do Apps Script ====== */
-const APP_VER = 22;   // sobe junto com version.json a cada publicação
+const APP_VER = 23;   // sobe junto com version.json a cada publicação
 const API_URL = 'https://script.google.com/macros/s/AKfycbwEwXTe5AM5sa--2uejDj_CQi6NfHvwDwHYtlEnsYEqDVaAq_vZhputuggq0YbU3wUY0g/exec';
 /* ======================================================================== */
 
@@ -1194,9 +1204,22 @@ const AS = { doc: null, tracos: 0, min: null, max: null, desenhando: false };
 function abrirAssinatura(doc) {
   AS.doc = doc; $('assTit').textContent = doc.titulo; $('assSub').textContent = doc.sub; $('assDeclTxt').textContent = doc.decl;
   $('assDecl').checked = false; $('assPin').value = ''; box('assMsg'); $('assOk').disabled = false;
+  const g = assGravada();
+  AS.usarGravada = !!g;
+  $('assGrav').classList.toggle('hide', !g); $('assQuadro').classList.toggle('hide', !!g);
+  if (g) $('assGravImg').src = 'data:image/png;base64,' + g;
   $('assModal').classList.remove('hide'); document.body.style.overflow = 'hidden';
   requestAnimationFrame(limparQuadro);
 }
+/* assinatura gravada no próprio celular, só para o colaborador deste celular */
+function assGravada() {
+  try { const a = JSON.parse(localStorage.getItem('pontojcm_ass') || 'null'); return a && a.colab === S.colabId && a.png ? a.png : null; } catch (e) { return null; }
+}
+function gravarAss(png) { try { localStorage.setItem('pontojcm_ass', JSON.stringify({ colab: S.colabId, png, em: Date.now() })); } catch (e) { /* sem espaço */ } }
+$('assNova').addEventListener('click', () => {
+  AS.usarGravada = false; $('assGrav').classList.add('hide'); $('assQuadro').classList.remove('hide');
+  $('assGravar').checked = true; requestAnimationFrame(limparQuadro);
+});
 function fecharAssinatura() { $('assModal').classList.add('hide'); document.body.style.overflow = ''; AS.doc = null; }
 function limparQuadro() {
   const c = $('assCanvas'), r = c.getBoundingClientRect(), k = window.devicePixelRatio || 1;
@@ -1230,15 +1253,17 @@ $('assLimpar').addEventListener('click', limparQuadro);
 $('assCancelar').addEventListener('click', fecharAssinatura);
 $('assOk').addEventListener('click', async () => {
   const doc = AS.doc; if (!doc) return;
-  if (AS.tracos < 12 || !AS.min || (AS.max[0] - AS.min[0]) < 40) return box('assMsg', 'Assine no quadro (a assinatura ficou muito curta).', 'erro');
+  if (!AS.usarGravada && (AS.tracos < 12 || !AS.min || (AS.max[0] - AS.min[0]) < 40)) return box('assMsg', 'Assine no quadro (a assinatura ficou muito curta).', 'erro');
   if (!$('assDecl').checked) return box('assMsg', 'Marque a declaração.', 'erro');
   const pin = $('assPin').value.trim(); if (!pin) return box('assMsg', 'Digite seu PIN.', 'erro');
   $('assOk').disabled = true; box('assMsg', 'Enviando assinatura…', 'aviso');
-  const r = await api('assinar', { token: S.token, tipo: doc.tipo, ref: doc.ref, pin, declaracao: true, assinatura: pngAssinatura(),
+  const png = AS.usarGravada ? assGravada() : pngAssinatura();
+  const r = await api('assinar', { token: S.token, tipo: doc.tipo, ref: doc.ref, pin, declaracao: true, assinatura: png,
     ua: navigator.userAgent, idLocal: doc.idLocal || (doc.idLocal = uuid()) }, 90000);
   $('assOk').disabled = false;
   if (!r) return box('assMsg', 'Sem internet. A assinatura precisa de conexão.', 'erro');
   if (!r.ok) return box('assMsg', r.msg, 'erro');
+  if (!AS.usarGravada) { if ($('assGravar').checked) gravarAss(png); else localStorage.removeItem('pontojcm_ass'); }
   fecharAssinatura();
   if (doc.depois) await doc.depois();
   box(doc.tipo === 'espelho' ? 'espMsg' : 'holMsg', r.msg, 'ok');
