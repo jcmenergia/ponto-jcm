@@ -148,7 +148,6 @@ details summary{cursor:pointer;font-weight:700;color:var(--azul);padding:6px 0}
   <div class="relLinha"><div id="relogio">--:--:--</div><div id="rankTopo" class="rankTopo hide" aria-label="Sua posição no ranking do mês"></div></div>
   <div id="hojeTxt"></div>
   <div id="quem"></div>
-  <div id="rankLid" class="rankLid hide"></div>
 </header>
 
 <main>
@@ -236,7 +235,6 @@ details summary{cursor:pointer;font-weight:700;color:var(--azul);padding:6px 0}
     </section>
 
     <p class="small">Sem internet a marcação fica guardada no celular e é enviada sozinha quando o sinal voltar. Foto e localização são registradas só no momento da marcação.</p>
-    <p class="small"><a href="#" id="lnkAdmin">Administrador: obras autorizadas</a></p>
 
     <section class="card hide" id="admin">
       <h2>Obras autorizadas</h2>
@@ -367,7 +365,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--azul);padding:6px 0}
 <script>
 {
 /* ====== CONFIGURAÇÃO: cole aqui a URL do App da Web do Apps Script ====== */
-const APP_VER = 20;   // sobe junto com version.json a cada publicação
+const APP_VER = 21;   // sobe junto com version.json a cada publicação
 const API_URL = 'https://script.google.com/macros/s/AKfycbwEwXTe5AM5sa--2uejDj_CQi6NfHvwDwHYtlEnsYEqDVaAq_vZhputuggq0YbU3wUY0g/exec';
 /* ======================================================================== */
 
@@ -693,14 +691,11 @@ async function dadosAntifraude() {
 
 /* ---------- ranking no topo ---------- */
 function mostrarRankTopo() {
-  const k = S.ranking, b = $('rankTopo'), L = $('rankLid');
-  if (!S.token || !k) { b.classList.add('hide'); L.classList.add('hide'); return; }
+  const k = S.ranking, b = $('rankTopo');
+  if (!S.token || !k) { b.classList.add('hide'); return; }
   b.innerHTML = '';
   b.append(el('span', '🏆 Ranking', 't'), el('b', k.pos + 'º'), el('span', 'de ' + k.total, 'd'));
   b.classList.remove('hide');
-  const lid = k.lider || [];
-  L.textContent = lid.length ? '👑 ' + (lid.length > 1 ? 'Líderes' : 'Líder') + ' do mês: ' + lid.join(', ') : '';
-  L.classList.toggle('hide', !lid.length);
 }
 mostrarRankTopo();
 
@@ -945,10 +940,6 @@ $('btnSat').addEventListener('click', () => {
   else { adm.map.removeLayer(adm.img); adm.ruas.addTo(adm.map); $('btnSat').textContent = 'Satélite'; }
 });
 
-$('lnkAdmin').addEventListener('click', e => {
-  e.preventDefault(); $('admin').classList.toggle('hide');
-  if (!$('admin').classList.contains('hide')) abrirMapa();
-});
 $('btnObra').addEventListener('click', async () => {
   if (!adm.ponto) { $('admMsg').textContent = 'Marque o local no mapa.'; return; }
   $('admMsg').textContent = 'Salvando…';
