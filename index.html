@@ -18,6 +18,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui
 .marca{background:#fff;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 18px 10px;border-bottom:4px solid var(--sol)}
 .marca img{height:46px;width:auto;display:block}
 .marca .rede{margin-left:auto;font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;background:#e7f3ec;color:var(--azul)}
+.small.pend{color:#b42318;font-weight:700}
 .linkbtn{background:none;border:0;padding:4px;min-height:auto;width:auto;color:var(--azul);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
 .novaVer{position:fixed;left:12px;right:12px;bottom:84px;z-index:60;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;
   background:#111;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:14px}
@@ -314,7 +315,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--azul);padding:6px 0}
 
   <!-- HOLERITE -->
   <div id="tab-holerite" class="hide">
-    <section class="card"><h2>Meus holerites</h2><div class="lista" id="holLista"><span class="small">Carregando…</span></div>
+    <section class="card"><h2>Holerites e recibos</h2><div class="lista" id="holLista"><span class="small">Carregando…</span></div>
       <div id="holMsg"></div></section>
     <p class="small">Os holerites são publicados pela JCM quando o contador envia. Só você vê os seus.</p>
   </div>
@@ -365,7 +366,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--azul);padding:6px 0}
 <script>
 {
 /* ====== CONFIGURAÇÃO: cole aqui a URL do App da Web do Apps Script ====== */
-const APP_VER = 21;   // sobe junto com version.json a cada publicação
+const APP_VER = 22;   // sobe junto com version.json a cada publicação
 const API_URL = 'https://script.google.com/macros/s/AKfycbwEwXTe5AM5sa--2uejDj_CQi6NfHvwDwHYtlEnsYEqDVaAq_vZhputuggq0YbU3wUY0g/exec';
 /* ======================================================================== */
 
@@ -1106,12 +1107,13 @@ async function carregarAtestados() {
   r.lista.forEach(a => { const d = el('div'); d.append(el('span', a.inicio.slice(0, 5) + ' a ' + a.fim.slice(0, 5) + ' · ' + a.dias + ' dia(s)'), el('span', a.status, 'tag t-' + a.status)); L.append(d); });
 }
 
-/* ---------- holerite ---------- */
+/* ---------- holerite e recibos (férias, 13º, adiantamento) ---------- */
+function docNome(c) { const p = String(c).split(' · '); return (p[1] || 'Holerite') + ' ' + p[0]; }
 async function carregarHolerites() {
   const r = await api('holerites', { token: S.token }, 30000), L = $('holLista'); box('holMsg');
   if (!r || !r.ok) { L.innerHTML = '<span class="small">' + (r ? 'Não foi possível carregar.' : 'Sem internet.') + '</span>'; return; }
   L.innerHTML = '';
-  if (!r.lista.length) { L.append(el('span', 'Nenhum holerite publicado ainda.', 'small')); return; }
+  if (!r.lista.length) { L.append(el('span', 'Nenhum documento publicado ainda.', 'small')); return; }
   r.lista.forEach(h => {
     const d = el('div'), b = el('button', 'Abrir', 'sec');
     b.addEventListener('click', async () => {
@@ -1134,13 +1136,14 @@ async function carregarHolerites() {
       acoes.append(cp);
     } else {
       const as = el('button', 'Assinar', 'prim');
-      as.addEventListener('click', () => abrirAssinatura({ tipo: 'holerite', ref: h.id, titulo: 'Assinar holerite ' + h.comp,
-        sub: 'Abra e confira o holerite antes de assinar.',
-        decl: 'Declaro que recebi o holerite da competência ' + h.comp + ' e conferi as informações.', depois: carregarHolerites }));
+      as.addEventListener('click', () => abrirAssinatura({ tipo: 'holerite', ref: h.id, titulo: 'Assinar ' + docNome(h.comp),
+        sub: 'Abra e confira o documento antes de assinar.',
+        decl: 'Declaro que recebi o documento ' + docNome(h.comp) + ' e conferi as informações.', depois: carregarHolerites }));
       acoes.append(as);
     }
     acoes.prepend(b);
-    const info = el('span', 'Competência ' + h.comp);
+    const info = el('span', docNome(h.comp));
+    if (!h.assinadoEm) { info.append(document.createElement('br'), el('span', 'Pendente de assinatura', 'small pend')); }
     if (h.assinadoEm) { info.append(document.createElement('br'), el('span', 'Assinado ' + h.assinadoEm, 'small')); }
     d.append(info, acoes); L.append(d);
   });
