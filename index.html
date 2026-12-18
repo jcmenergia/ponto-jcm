@@ -23,13 +23,16 @@ header{background:var(--azul);color:#fff;padding:16px 18px 60px}
 #relogio{font-size:48px;font-weight:800;line-height:1.05;margin-top:14px}
 #hojeTxt{opacity:.8;text-transform:capitalize}
 #quem{margin-top:4px;font-weight:600}
-.rankTopo{display:inline-flex;align-items:center;gap:8px;margin-top:8px;padding:6px 12px;border-radius:99px;border:0;min-height:auto;width:auto;
-  background:rgba(255,255,255,.16);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
-.rankTopo b{color:var(--sol,#ffca02);font-size:16px}
+.relLinha{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:14px}
+.relLinha #relogio{margin-top:0}
+.rankTopo{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:74px;padding:6px 10px;border-radius:14px;
+  background:rgba(255,255,255,.16);color:#fff;line-height:1.1;text-align:center}
+.rankTopo .t{font-size:11px;font-weight:700;opacity:.85;text-transform:uppercase;letter-spacing:.4px}
+.rankTopo b{color:var(--sol,#ffca02);font-size:30px;font-weight:800;line-height:1}
+.rankTopo .d{font-size:12px;opacity:.85}
+.rankLid{margin-top:4px;font-size:13px;opacity:.9}
 .rankLider{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:#fff4cc;outline:2px solid var(--sol,#ffca02)}
 .rankLider .c{font-size:28px}.rankLider b{display:block;font-size:18px;color:var(--verde,#016436)}
-.rankTopo.duas{flex-direction:column;align-items:flex-start;gap:2px;border-radius:14px;text-align:left}
-.rankTopo .lid{opacity:.92;font-weight:400;font-size:13px}
 .rankLista>div{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px}
 .rankLista>div:nth-child(odd){background:#f3f6f4}
 .rankLista>div.eu{background:#fff4cc;outline:2px solid var(--sol,#ffca02);font-weight:700}
@@ -138,10 +141,10 @@ details summary{cursor:pointer;font-weight:700;color:var(--azul);padding:6px 0}
 <body>
 <div class="marca"><img src="logo.png" alt="JCM Energia"><span class="rede" id="rede">…</span></div>
 <header>
-  <div id="relogio">--:--:--</div>
+  <div class="relLinha"><div id="relogio">--:--:--</div><div id="rankTopo" class="rankTopo hide" aria-label="Sua posição no ranking do mês"></div></div>
   <div id="hojeTxt"></div>
   <div id="quem"></div>
-  <button type="button" id="rankTopo" class="rankTopo hide" aria-label="Ranking do ponto certo"></button>
+  <div id="rankLid" class="rankLid hide"></div>
 </header>
 
 <main>
@@ -327,16 +330,6 @@ details summary{cursor:pointer;font-weight:700;color:var(--azul);padding:6px 0}
     <input id="assPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8">
     <div id="assMsg"></div>
     <div class="botoes" style="margin-top:14px"><button type="button" class="sec" id="assCancelar">Cancelar</button><button type="button" class="prim" id="assOk">Assinar</button></div>
-  </div>
-</div>
-
-<div class="assina hide" id="rankModal" role="dialog" aria-modal="true" aria-labelledby="rankTit">
-  <div class="folha">
-    <h3 id="rankTit">Ranking do ponto certo</h3>
-    <p class="small" id="rankSub" style="margin:2px 0 10px"></p>
-    <div class="rankLider" id="rankLider"></div>
-    <p class="small" style="margin-top:10px">Todo mundo começa o mês com 100 pontos. Cada marcação esquecida (faltou bater ou precisou de ajuste) tira 10. A seta mostra quantas posições você subiu ou desceu desde o fim da semana passada.</p>
-    <div class="botoes" style="margin-top:12px"><button type="button" class="prim" id="rankFechar">Fechar</button></div>
   </div>
 </div>
 
@@ -663,29 +656,15 @@ async function dadosAntifraude() {
 
 /* ---------- ranking no topo ---------- */
 function mostrarRankTopo() {
-  const k = S.ranking, b = $('rankTopo');
-  if (!S.token || !k) { b.classList.add('hide'); return; }
+  const k = S.ranking, b = $('rankTopo'), L = $('rankLid');
+  if (!S.token || !k) { b.classList.add('hide'); L.classList.add('hide'); return; }
   b.innerHTML = '';
-  const l1 = el('span');
-  l1.append(document.createTextNode('🏆 Sua posição: '), el('b', k.pos + 'º'), document.createTextNode(' de ' + k.total + ' · ' + k.pontos + ' pts' +
-    (k.mov > 0 ? ' ▲' + k.mov : k.mov < 0 ? ' ▼' + (-k.mov) : '') + ' ›'));
-  b.append(l1);
-  const temLider = !!(k.lider && k.lider.length);
-  if (temLider) b.append(el('span', '👑 Líder do mês: ' + k.lider.join(', '), 'lid'));
-  b.classList.toggle('duas', temLider);
+  b.append(el('span', '🏆 Ranking', 't'), el('b', k.pos + 'º'), el('span', 'de ' + k.total, 'd'));
   b.classList.remove('hide');
+  const lid = k.lider || [];
+  L.textContent = lid.length ? '👑 ' + (lid.length > 1 ? 'Líderes' : 'Líder') + ' do mês: ' + lid.join(', ') : '';
+  L.classList.toggle('hide', !lid.length);
 }
-$('rankTopo').addEventListener('click', () => { const k = S.ranking; if (!k) return;
-  const mes = new Date().toLocaleDateString('pt-BR', { month: 'long' });
-  $('rankTit').textContent = 'Ranking do ponto certo — ' + mes;
-  $('rankSub').textContent = 'Você está em ' + k.pos + 'º de ' + k.total + ', com ' + k.pontos + ' pontos (' +
-    (k.esquecimentos ? k.esquecimentos + (k.esquecimentos > 1 ? ' esquecimentos' : ' esquecimento') : 'nenhum esquecimento') + ').';
-  const L = $('rankLider'), lid = k.lider || [], t = el('div');
-  L.innerHTML = ''; L.classList.toggle('hide', !lid.length);
-  t.append(el('span', lid.length > 1 ? 'Líderes do mês' : 'Líder do mês'), el('b', lid.join(', ')));
-  L.append(el('span', '👑', 'c'), t);
-  $('rankModal').classList.remove('hide'); document.body.style.overflow = 'hidden'; });
-$('rankFechar').addEventListener('click', () => { $('rankModal').classList.add('hide'); document.body.style.overflow = ''; });
 mostrarRankTopo();
 
 /* ---------- férias e afastamentos ---------- */
