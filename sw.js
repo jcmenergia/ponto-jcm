@@ -1,6 +1,6 @@
 // Ponto JCM — guarda o app no celular para abrir sem internet.
 // Ao publicar uma versão nova do index.html, troque o número abaixo.
-const CACHE = 'ponto-jcm-v19';
+const CACHE = 'ponto-jcm-v20';
 const CACHE_IA = 'ponto-jcm-ia-1';   // conferência facial (biblioteca + modelos), não muda com as versões
 const ARQUIVOS = ['./', './index.html', './admin.html', './manifest.json', './manifest-admin.json', './icon-192.png', './icon-512.png', './logo.png'];
 
@@ -22,6 +22,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  if (url.pathname.endsWith('/version.json')) return;   // sempre direto da rede
   // Rede primeiro (pega atualização); sem rede, usa a cópia guardada.
   e.respondWith(
     fetch(e.request.url, { cache: 'no-cache' })

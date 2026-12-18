@@ -18,6 +18,10 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui
 .marca{background:#fff;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 18px 10px;border-bottom:4px solid var(--sol)}
 .marca img{height:46px;width:auto;display:block}
 .marca .rede{margin-left:auto;font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;background:#e7f3ec;color:var(--azul)}
+.linkbtn{background:none;border:0;padding:4px;min-height:auto;width:auto;color:var(--azul);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+.novaVer{position:fixed;left:12px;right:12px;bottom:84px;z-index:60;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;
+  background:#111;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:14px}
+.novaVer span{flex:1}.novaVer button{width:auto;min-height:auto;padding:8px 12px;border-radius:10px;border:0;background:var(--sol,#ffca02);color:#111;font-weight:800}
 .rede.off{background:var(--sol)!important;color:#111!important}
 header{background:var(--azul);color:#fff;padding:16px 18px 60px}
 #relogio{font-size:48px;font-weight:800;line-height:1.05;margin-top:14px}
@@ -317,7 +321,9 @@ details summary{cursor:pointer;font-weight:700;color:var(--azul);padding:6px 0}
     <p class="small">Os holerites são publicados pela JCM quando o contador envia. Só você vê os seus.</p>
   </div>
   </div>
+  <p class="small" style="text-align:center;margin:18px 0 6px">Versão <span id="verTxt"></span> · <button type="button" class="linkbtn" id="btnAtualizar">↻ Atualizar app</button></p>
 </main>
+<div class="novaVer hide" id="novaVer" role="alert"><span>Nova versão do app disponível.</span><button type="button" id="btnNovaVer">Atualizar agora</button></div>
 
 <div class="assina hide" id="assModal" role="dialog" aria-modal="true" aria-labelledby="assTit">
   <div class="folha">
@@ -361,6 +367,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--azul);padding:6px 0}
 <script>
 {
 /* ====== CONFIGURAÇÃO: cole aqui a URL do App da Web do Apps Script ====== */
+const APP_VER = 20;   // sobe junto com version.json a cada publicação
 const API_URL = 'https://script.google.com/macros/s/AKfycbwEwXTe5AM5sa--2uejDj_CQi6NfHvwDwHYtlEnsYEqDVaAq_vZhputuggq0YbU3wUY0g/exec';
 /* ======================================================================== */
 
@@ -411,7 +418,7 @@ async function api(acao, corpo, ms) {
   try {
     const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify(Object.assign({ acao }, corpo)), signal: ctl.signal, redirect: 'follow' });
     const j = await r.json();
-    setRede(true);
+    setRede(true); st.falhas = 0;
     if (j.serverNow) {
       const agora = Date.now();
       S.ancora = { s: j.serverNow, d: agora };
@@ -420,10 +427,14 @@ async function api(acao, corpo, ms) {
       salvar();
     }
     return j;
-  } catch (e) { setRede(false); return null; }
+  } catch (e) { setRede(navigator.onLine && e && e.name === 'AbortError' ? 'lento' : false); return null; }
   finally { clearTimeout(t); }
 }
-function setRede(on) { st.online = on; const r = $('rede'); r.textContent = on ? 'online' : 'sem internet'; r.className = 'rede' + (on ? '' : ' off'); }
+function setRede(on) {
+  st.online = on === true; const r = $('rede');
+  r.textContent = on === true ? 'online' : on === 'lento' ? 'conectando…' : on === 'ini' ? 'conectando…' : 'sem internet';
+  r.className = 'rede' + (on === true || on === 'ini' || on === 'lento' ? '' : ' off');
+}
 
 /* ---------- relógio ---------- */
 function tick() { const d = new Date(); $('relogio').textContent = d.toLocaleTimeString('pt-BR'); $('hojeTxt').textContent = d.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' }); }
@@ -483,10 +494,36 @@ async function renderHist() {
   const lim = Date.now() - 7 * 864e5; S.hist = S.hist.filter(x => x.t > lim); salvar();
 }
 
+/* ---------- atualização do app ---------- */
+async function verificarVersao() {
+  if (st.verChecada && Date.now() - st.verChecada < 10 * 60000) return;
+  try {
+    const j = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json());
+    st.verChecada = Date.now();
+    $('novaVer').classList.toggle('hide', !(j && j.v > APP_VER));
+  } catch (e) { /* sem internet: confere depois */ }
+}
+async function atualizarApp() {
+  const b = $('btnAtualizar'); b.textContent = 'Atualizando…'; b.disabled = true;
+  try {
+    if (window.caches) for (const k of await caches.keys()) if (k.indexOf('ponto-jcm-v') === 0) await caches.delete(k);
+    if (navigator.serviceWorker) { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update().catch(() => {}); }
+  } catch (e) { /* segue para recarregar */ }
+  location.replace(location.pathname + '?v=' + Date.now());
+}
+
 /* ---------- sincronização ---------- */
 async function ping() {
-  const r = await api('ping', { token: S.token || '', termoHash: S.termo && S.termo.texto ? S.termo.hash : '' }, 15000);
-  if (!r || !r.ok) return;
+  if (st.pingando) return; st.pingando = true;
+  let r;
+  try { r = await api('ping', { token: S.token || '', termoHash: S.termo && S.termo.texto ? S.termo.hash : '' }, 30000); }
+  finally { st.pingando = false; }
+  verificarVersao();
+  if (!r || !r.ok) {   // internet fraca: tenta de novo logo (5 s, 10 s, 20 s…)
+    st.falhas = (st.falhas || 0) + 1;
+    if (navigator.onLine && st.falhas <= 4) setTimeout(ping, 5000 * Math.pow(2, st.falhas - 1));
+    return;
+  }
   S.obras = r.obras; S.tipos = r.tipos; S.precisaoMax = r.precisaoMax; if (r.intervaloMin) S.intervaloMin = r.intervaloMin; S.colabs = r.colabs;
   if (r.jornadaHoje) S.jornada = { data: hoje(), h: r.jornadaHoje };
   if (r.ranking) { S.ranking = r.ranking; mostrarRankTopo(); }
@@ -1248,7 +1285,10 @@ estadoLembrete();
 
 /* ---------- inicialização ---------- */
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-setRede(navigator.onLine);
+setRede(navigator.onLine ? 'ini' : false);
+$('verTxt').textContent = APP_VER;
+$('btnAtualizar').addEventListener('click', atualizarApp);
+$('btnNovaVer').addEventListener('click', atualizarApp);
 preencherColabs(); tela();
 if (S.token) iniciarGps();
 ping();
@@ -1256,7 +1296,8 @@ setInterval(() => { if (document.visibilityState === 'visible') { ping(); checar
 // baixa a conferência facial em segundo plano (fica guardada para usar sem internet)
 setTimeout(() => { if (S.token && navigator.onLine) carregarIA().catch(() => {}); }, 8000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') ping(); });
-addEventListener('online', ping);
+addEventListener('online', () => { st.falhas = 0; setRede('ini'); ping(); });
+addEventListener('pageshow', e => { if (e.persisted) ping(); });
 addEventListener('offline', () => setRede(false));
 if (API_URL.indexOf('COLE_AQUI') === 0) msg('Configuração pendente: falta a URL do servidor (API_URL) no index.html.', 'erro');
 }
