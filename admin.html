@@ -656,7 +656,7 @@ async function carregarPer() {
   $('perPend').classList.toggle('on', A.perSo === 'pendentes'); $('perTodos').classList.toggle('on', A.perSo !== 'pendentes');
   const r = await adm('pernoites', { so: A.perSo, mes: perDe('perMes') }); if (!r) return;
   if (!r.ok) { L.textContent = r.msg; R.innerHTML = ''; return; }
-  $('perRegra').textContent = 'Regra: ' + r.meta + ' noites ou mais fora de Ipuã na semana (seg–dom) = ' + brl(r.valor) + '. A semana entra no mês em que cai o domingo. Só contam noites aprovadas.';
+  $('perRegra').textContent = 'Regra: ' + r.meta + ' noites ou mais fora de Ipuã na semana (seg–dom) = ' + brl(r.valor) + '. A semana que vira o mês continua contando e entra no mês em que termina (pagamento dia 30; semana que termina no dia 31 vai para o mês seguinte). Só contam noites aprovadas fora de Ipuã (acima de 100 km).';
   R.innerHTML = '';
   if (!r.resumo.length) R.append(el('span', 'Ninguém dormiu fora em ' + r.ref + '.', 'small'));
   r.resumo.forEach(x => { const d = el('div'), a = el('div');
