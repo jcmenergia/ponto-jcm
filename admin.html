@@ -76,6 +76,7 @@ button.prim{background:var(--verde);color:#fff}button.perigo{background:#fdecea;
       <button type="button" data-t="equipe">Equipe</button>
       <button type="button" data-t="espelho">Espelho</button>
       <button type="button" data-t="ferias">Férias<span class="n hide" id="nAus"></span></button>
+      <button type="button" data-t="pernoites">Pernoites<span class="n hide" id="nPer"></span></button>
       <button type="button" data-t="gerencial">Gerencial</button>
       <button type="button" data-t="alertas">Alertas<span class="n hide" id="nAl"></span></button>
       <button type="button" data-t="fechamento">Fechamento</button>
@@ -88,6 +89,7 @@ button.prim{background:var(--verde);color:#fff}button.perigo{background:#fdecea;
         <button class="kpi" type="button" data-ir="ajustes"><b id="kAj">–</b><span class="small">Pedidos de ajuste</span></button>
         <button class="kpi" type="button" data-ir="atestados"><b id="kAte">–</b><span class="small">Atestados pendentes</span></button>
         <button class="kpi" type="button" data-ir="ferias"><b id="kAus">–</b><span class="small">Férias/afastamentos pendentes</span></button>
+        <button class="kpi" type="button" data-ir="pernoites"><b id="kPer">–</b><span class="small">Pernoites para aprovar</span></button>
         <button class="kpi" type="button" data-ir="alertas"><b id="kAl">–</b><span class="small">Alertas de jornada (7 dias)</span></button>
         <button class="kpi" type="button" data-ir="obras"><b id="kObras">–</b><span class="small">Obras ativas</span></button>
       </div>
@@ -183,6 +185,19 @@ button.prim{background:var(--verde);color:#fff}button.perigo{background:#fdecea;
         <div class="lista" id="ausLista"></div><div id="ausMsg"></div></section>
     </div>
 
+    <!-- PERNOITES -->
+    <div data-aba="pernoites" class="hide">
+      <section class="card"><h2>Diárias de viagem do mês</h2>
+        <div class="filtros"><div><label for="perMes">Mês</label><input id="perMes" type="month"></div>
+          <div><button class="prim" type="button" id="btnPerMes" style="width:100%">Ver</button></div></div>
+        <p class="small" id="perRegra"></p>
+        <div class="lista" id="perResumo"></div></section>
+      <section class="card"><h2>Noites fora de Ipuã</h2>
+        <div class="abas" style="padding:0 0 6px"><button type="button" class="on" id="perPend">Pendentes</button><button type="button" id="perTodos">Todos</button></div>
+        <button type="button" class="prim hide" id="perAprTodos" style="margin-bottom:8px">Aprovar todos os pendentes</button>
+        <div class="lista" id="perLista"></div><div id="perMsg"></div></section>
+    </div>
+
     <!-- GERENCIAL -->
     <div data-aba="gerencial" class="hide">
       <section class="card"><h2>Painel gerencial</h2>
@@ -276,7 +291,7 @@ async function entrar() {
     A.colabs.forEach(c => s.append(new Option(c.nome, c.id)));
   });
   $('pDe').value = $('pAte').value = $('nData').value = hojeISO();
-  const d = new Date(); $('eMes').value = $('alMes').value = $('fMes').value = $('gMes').value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  const d = new Date(); $('eMes').value = $('alMes').value = $('fMes').value = $('gMes').value = $('perMes').value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
   mostrar('hoje');
 }
 
@@ -284,7 +299,7 @@ async function entrar() {
 function mostrar(t) {
   document.querySelectorAll('[data-aba]').forEach(x => x.classList.toggle('hide', x.dataset.aba !== t));
   document.querySelectorAll('#abas button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
-  ({ hoje: carregarHoje, pontos: carregarPontos, ajustes: carregarAjustes, atestados: carregarAtestados, obras: carregarObras, equipe: carregarEquipe, espelho: () => {}, alertas: carregarAlertas, fechamento: () => {}, ferias: carregarAus, gerencial: () => {} })[t]();
+  ({ hoje: carregarHoje, pontos: carregarPontos, ajustes: carregarAjustes, atestados: carregarAtestados, obras: carregarObras, equipe: carregarEquipe, espelho: () => {}, alertas: carregarAlertas, fechamento: () => {}, ferias: carregarAus, pernoites: carregarPer, gerencial: () => {} })[t]();
 }
 $('abas').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.t) mostrar(b.dataset.t); });
 document.querySelectorAll('[data-ir]').forEach(b => b.addEventListener('click', () => {
@@ -301,8 +316,9 @@ async function carregarHoje() {
   $('hojeTit').textContent = 'Equipe hoje — ' + r.hoje;
   $('kSusp').textContent = r.pend.suspeitos; $('kAj').textContent = r.pend.ajustes; $('kAte').textContent = r.pend.atestados; $('kObras').textContent = r.obrasAtivas; $('kAl').textContent = r.pend.alertas || 0; contador('nAl', r.pend.alertas || 0);
   $('kAus').textContent = r.pend.ausencias || 0; contador('nAus', r.pend.ausencias || 0);
+  $('kPer').textContent = r.pend.pernoites || 0; contador('nPer', r.pend.pernoites || 0);
   contador('nSusp', r.pend.suspeitos); contador('nAj', r.pend.ajustes); contador('nAte', r.pend.atestados);
-  document.querySelectorAll('.kpi').forEach((k, i) => k.classList.toggle('alerta', i < 5 && Number(k.querySelector('b').textContent) > 0));
+  document.querySelectorAll('.kpi').forEach((k, i) => k.classList.toggle('alerta', i < 6 && Number(k.querySelector('b').textContent) > 0));
   L.innerHTML = '';
   r.equipe.forEach(c => {
     const d = el('div'), a = el('div');
@@ -631,6 +647,49 @@ async function decidirAus(x, aprovar) {
 }
 $('ausPend').addEventListener('click', () => { A.ausSo = 'pendentes'; carregarAus(); });
 $('ausTodos').addEventListener('click', () => { A.ausSo = 'todos'; carregarAus(); });
+
+/* ---------- pernoites (diária de viagem) ---------- */
+A.perSo = 'pendentes';
+const brl = v => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+async function carregarPer() {
+  const L = $('perLista'), R = $('perResumo'); L.innerHTML = R.innerHTML = '<span class="small">Carregando…</span>';
+  $('perPend').classList.toggle('on', A.perSo === 'pendentes'); $('perTodos').classList.toggle('on', A.perSo !== 'pendentes');
+  const r = await adm('pernoites', { so: A.perSo, mes: perDe('perMes') }); if (!r) return;
+  if (!r.ok) { L.textContent = r.msg; R.innerHTML = ''; return; }
+  $('perRegra').textContent = 'Regra: ' + r.meta + ' noites ou mais fora de Ipuã na semana (seg–dom) = ' + brl(r.valor) + '. A semana entra no mês em que cai o domingo. Só contam noites aprovadas.';
+  R.innerHTML = '';
+  if (!r.resumo.length) R.append(el('span', 'Ninguém dormiu fora em ' + r.ref + '.', 'small'));
+  r.resumo.forEach(x => { const d = el('div'), a = el('div');
+    a.append(el('b', x.nome), el('div', x.noites + ' noite(s) aprovada(s)' + (x.pend ? ' · ' + x.pend + ' pendente(s)' : '') + ' · ' + x.semanasBonus + ' semana(s) com diária', 'small'));
+    d.append(a, el('b', brl(x.total))); R.append(d); });
+  if (r.resumo.length) { const t = el('div'); t.append(el('b', 'Total ' + r.ref), el('b', brl(r.totalMes))); R.append(t); }
+  L.innerHTML = '';
+  const pend = r.lista.filter(x => x.status === 'Pendente');
+  $('perAprTodos').classList.toggle('hide', pend.length < 2); $('perAprTodos').onclick = () => decidirPer(pend.map(x => x.id), true);
+  if (!r.lista.length) { L.append(el('span', A.perSo === 'pendentes' ? 'Nenhum pernoite pendente.' : 'Nenhum pernoite registrado.', 'small')); return; }
+  r.lista.forEach(x => {
+    const d = el('div'), a = el('div');
+    a.append(el('b', x.colab + ' · noite de ' + x.noite.slice(0, 5)), el('div', (x.local ? x.local + ' · ' : '') + x.km + ' km de Ipuã · ' + x.origem, 'small'));
+    if (isFinite(x.lat) && x.lat) { const m = el('a', 'ver no mapa', 'small'); m.href = 'https://www.google.com/maps?q=' + x.lat + ',' + x.lng; m.target = '_blank'; m.rel = 'noopener'; a.append(m); }
+    if (x.obsAdm) a.append(el('div', 'Resposta: ' + x.obsAdm, 'small'));
+    const ac = el('div', null, 'acoes'); ac.append(tagStatus(x.status));
+    if (x.status === 'Pendente') {
+      const ap = el('button', 'Aprovar', 'prim'); ap.type = 'button'; ap.onclick = () => decidirPer([x.id], true);
+      const rc = el('button', 'Recusar', 'perigo'); rc.type = 'button'; rc.onclick = () => decidirPer([x.id], false);
+      ac.append(ap, rc);
+    }
+    d.append(a, ac); L.append(d);
+  });
+}
+async function decidirPer(ids, aprovar) {
+  const obs = aprovar ? '' : (prompt('Motivo da recusa (o colaborador verá):') || '');
+  box('perMsg', 'Salvando…', 'aviso');
+  const r = await adm('decidirPernoite', { ids, aprovar, obs }); if (!r) return;
+  box('perMsg', r.msg, r.ok ? 'ok' : 'erro'); if (r.ok) carregarPer();
+}
+$('perPend').addEventListener('click', () => { A.perSo = 'pendentes'; carregarPer(); });
+$('perTodos').addEventListener('click', () => { A.perSo = 'todos'; carregarPer(); });
+$('btnPerMes').addEventListener('click', carregarPer);
 
 /* ---------- painel gerencial ---------- */
 A.ger = null; A.gerOrd = 'htMin';

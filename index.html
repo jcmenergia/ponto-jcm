@@ -100,6 +100,8 @@ nav.abas button.on{color:var(--azul);box-shadow:inset 0 3px 0 var(--sol)}
 .t-Pendente{background:#fff4cc;color:#6b4a00}.t-Aprovado{background:#e7f6ee;color:var(--ok)}.t-Recusado{background:#fdecea;color:var(--erro)}
 .chk{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:14px;color:var(--ink)}.chk input{width:22px;height:22px;flex:none;margin-top:2px}
 #ateFoto{width:100%;max-height:260px;object-fit:contain;border-radius:12px;background:#f3f6f4;margin-top:10px}
+.perBar{display:flex;gap:6px;margin:10px 0 6px}.perBar i{flex:1;height:12px;border-radius:99px;background:#e8ecea}.perBar i.a{background:#1f9d55}.perBar i.p{background:#f2c94c}
+.perPerg{border:2px solid #f2c94c;background:#fffbea}
 .msgbox{border-radius:12px;padding:12px;font-weight:600;margin-top:12px}.msgbox.erro{background:#fdecea;color:var(--erro)}.msgbox.ok{background:#e7f6ee;color:var(--ok)}.msgbox.aviso{background:#fff4cc;color:#6b4a00}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .assina{position:fixed;inset:0;background:rgba(10,25,18,.55);z-index:50;display:flex;align-items:flex-end;justify-content:center}
@@ -207,6 +209,26 @@ details summary{cursor:pointer;font-weight:700;color:var(--azul);padding:6px 0}
       <h2>Hoje</h2>
       <div class="hist" id="hist"><span class="small">Nenhuma marcação hoje.</span></div>
       <div class="small" id="filaTxt" style="margin-top:6px"></div>
+    </section>
+
+    <section class="card perPerg hide" id="perPerg">
+      <h2>Vai dormir fora de Ipuã hoje?</h2>
+      <p class="small" style="margin-top:0">Você bateu a saída numa obra fora da cidade. Se vai pernoitar aí, confirme para contar na diária de viagem da semana.</p>
+      <div class="botoes"><button class="prim" id="perSim" type="button">Sim, vou dormir fora</button><button class="sec" id="perNao" type="button">Não</button></div>
+    </section>
+
+    <section class="card" id="perCard">
+      <h2>🛏️ Pernoite fora de Ipuã</h2>
+      <div id="perSem" class="small">Carregando…</div>
+      <div class="perBar" id="perBar"></div>
+      <div id="perMes" style="font-weight:700"></div>
+      <button class="sec" id="btnPer" type="button" style="margin-top:10px">Vou dormir fora hoje</button>
+      <div id="perMsg"></div>
+      <details id="perDet" style="margin-top:8px"><summary class="small">Regras e meus pernoites</summary>
+        <p class="small" id="perRegra" style="margin-top:6px"></p>
+        <button class="sec hide" id="btnPerOntem" type="button">Esqueci de marcar a noite de ontem</button>
+        <div class="lista" id="perLista" style="margin-top:8px"></div>
+      </details>
     </section>
 
     <section class="card"><details id="ajDet"><summary>Esqueceu de bater o ponto? Pedir ajuste</summary>
@@ -376,7 +398,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--azul);padding:6px 0}
 <script>
 {
 /* ====== CONFIGURAÇÃO: cole aqui a URL do App da Web do Apps Script ====== */
-const APP_VER = 23;   // sobe junto com version.json a cada publicação
+const APP_VER = 24;   // sobe junto com version.json a cada publicação
 const API_URL = 'https://script.google.com/macros/s/AKfycbwEwXTe5AM5sa--2uejDj_CQi6NfHvwDwHYtlEnsYEqDVaAq_vZhputuggq0YbU3wUY0g/exec';
 /* ======================================================================== */
 
@@ -536,6 +558,7 @@ async function ping() {
   S.obras = r.obras; S.tipos = r.tipos; S.precisaoMax = r.precisaoMax; if (r.intervaloMin) S.intervaloMin = r.intervaloMin; S.colabs = r.colabs;
   if (r.jornadaHoje) S.jornada = { data: hoje(), h: r.jornadaHoje };
   if (r.ranking) { S.ranking = r.ranking; mostrarRankTopo(); }
+  if (r.pernoite) { S.pernoite = r.pernoite; mostrarPernoite(); }
   if (r.termo) S.termo = Object.assign({}, S.termo, r.termo, { texto: r.termo.texto || (S.termo && S.termo.texto) });
   if (r.tokenInvalido) { S.token = null; salvar(); msg('Este celular foi desativado. Ative novamente.', 'erro'); }
   if (r.hoje) r.hoje.forEach(x => { const h = S.hist.find(y => y.idLocal === x.idLocal); if (h) h.status = x.status; });
@@ -559,6 +582,7 @@ async function flush() {
       salvar();
       if (it.seq === st.ultimoSeq) {
         if (r.status === 'VÁLIDO' || r.status === 'OFFLINE-OK') msg('Ponto registrado: ' + it.rec.tipo + ' às ' + r.hora + ' — ' + r.obra, 'ok');
+        if (r.pernoite && $('perPerg')) { $('perPerg').classList.remove('hide'); $('perPerg').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
         else msg(r.status + ': ' + (r.motivos || []).join('; '), r.status === 'BLOQUEADO' ? 'erro' : 'aviso');
       }
     }
@@ -594,7 +618,7 @@ function iniciarGps() {
   if (!navigator.geolocation) { setGps('fora', 'GPS indisponível', ''); return; }
   if (watch != null) navigator.geolocation.clearWatch(watch);
   watch = navigator.geolocation.watchPosition(p => {
-    st.pos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy };
+    st.pos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, t: Date.now() };
     st.gpsAm = (st.gpsAm || []).filter(x => x.ts !== p.timestamp).concat([{ ts: p.timestamp, lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }]).slice(-12);
     avaliarGps();
   }, err => {
@@ -709,6 +733,58 @@ function mostrarRankTopo() {
   b.classList.remove('hide');
 }
 mostrarRankTopo();
+
+/* ---------- pernoite fora de Ipuã (diária de viagem) ---------- */
+function mostrarPernoite() {
+  const p = S.pernoite, c = $('perCard');
+  if (!S.token || !p) { c.classList.add('hide'); return; }
+  c.classList.remove('hide');
+  const w = p.semana, n = w.aprov + w.pend;
+  $('perSem').textContent = 'Semana de ' + w.ini + ' a ' + w.fim + ': ' + w.aprov + ' de ' + p.meta + ' noites aprovadas' + (w.pend ? ' · ' + w.pend + ' aguardando aprovação' : '') + '.';
+  const b = $('perBar'); b.innerHTML = '';
+  for (let i = 0; i < Math.max(p.meta, n); i++) b.append(el('i', null, i < w.aprov ? 'a' : i < n ? 'p' : ''));
+  $('perMes').textContent = 'Diárias no mês (' + p.mes.ref + '): R$ ' + p.mes.total.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) +
+    (w.aprov >= p.meta ? ' · ✅ semana garantida' : n >= p.meta ? ' · semana garantida após aprovação' : ' · faltam ' + (p.meta - n) + ' noite(s) nesta semana');
+  $('perRegra').textContent = 'Dormindo fora de Ipuã ' + p.meta + ' noites ou mais na mesma semana (segunda a domingo), você recebe R$ ' + p.valor +
+    ' de diária naquela semana. A contagem zera toda segunda-feira. Marque na noite em que for dormir fora, com o GPS ligado; cada noite passa pela aprovação da JCM.';
+  const btn = $('btnPer');
+  btn.disabled = !!p.hoje; btn.textContent = p.hoje ? 'Noite de hoje registrada (' + p.hoje.toLowerCase() + ')' : 'Vou dormir fora hoje';
+  $('btnPerOntem').classList.toggle('hide', new Date().getHours() >= 12);
+}
+function posAgora() {
+  if (st.pos && Date.now() - (st.pos.t || 0) < 5 * 60000) return Promise.resolve(st.pos);
+  return new Promise(ok => navigator.geolocation ? navigator.geolocation.getCurrentPosition(
+    x => ok({ lat: x.coords.latitude, lng: x.coords.longitude, acc: x.coords.accuracy }), () => ok(st.pos || null), { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 }) : ok(st.pos || null));
+}
+async function marcarPernoite(noite, origem, alvo) {
+  box(alvo, 'Pegando a localização…', 'aviso');
+  const pos = await posAgora();
+  if (!pos) return box(alvo, 'Sem GPS. Ative a localização e tente de novo.', 'erro');
+  box(alvo, 'Enviando…', 'aviso');
+  const r = await api('pernoite', { token: S.token, lat: pos.lat, lng: pos.lng, acc: pos.acc, noite, origem, idLocal: uuid() }, 30000);
+  if (!r) return box(alvo, 'Sem internet. Tente de novo quando tiver sinal (até 12h de amanhã ainda dá para marcar esta noite).', 'erro');
+  box(alvo, r.msg, r.ok ? 'ok' : 'erro');
+  if (r.pernoite) { S.pernoite = r.pernoite; salvar(); mostrarPernoite(); }
+  if ($('perDet').open) carregarPernoites();
+  return r.ok;
+}
+async function carregarPernoites() {
+  const r = await api('meusPernoites', { token: S.token }, 30000), L = $('perLista');
+  if (!r || !r.ok) return;
+  L.innerHTML = '';
+  r.semanas.forEach(w => { const d = el('div'); d.append(el('span', 'Semana ' + w.ini.slice(0, 5) + '–' + w.fim.slice(0, 5) + ': ' + w.aprov + ' noite(s)' + (w.pend ? ' + ' + w.pend + ' pendente(s)' : '')),
+    el('b', w.bonus ? 'R$ ' + w.bonus : '—')); L.append(d); });
+  r.lista.slice(0, 8).forEach(x => { const d = el('div'), t = el('span', x.status, 'tag');
+    t.style.background = x.status === 'Aprovado' ? '#e7f6ee' : x.status === 'Recusado' ? '#fdecea' : '#fff4cc';
+    const i = el('span', 'Noite de ' + x.noite.slice(0, 5) + (x.local ? ' · ' + x.local : '')); if (x.obsAdm) i.append(el('i', ' — ' + x.obsAdm));
+    d.append(i, t); L.append(d); });
+}
+$('btnPer').addEventListener('click', async () => { $('btnPer').disabled = true; await marcarPernoite('hoje', 'App', 'perMsg'); mostrarPernoite(); });
+$('btnPerOntem').addEventListener('click', () => marcarPernoite('ontem', 'App', 'perMsg'));
+$('perDet').addEventListener('toggle', () => { if ($('perDet').open) carregarPernoites(); });
+$('perSim').addEventListener('click', async () => { $('perPerg').classList.add('hide'); await marcarPernoite('hoje', 'Saída', 'perMsg'); $('perCard').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+$('perNao').addEventListener('click', () => $('perPerg').classList.add('hide'));
+mostrarPernoite();
 
 /* ---------- férias e afastamentos ---------- */
 async function carregarAusencias() {
