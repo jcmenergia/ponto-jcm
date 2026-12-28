@@ -25,10 +25,12 @@ input,select,textarea{width:100%;font:inherit;font-size:15px;padding:10px;border
 :focus-visible{outline:3px solid var(--sol);outline-offset:1px}
 button{font:inherit;font-weight:700;border:0;border-radius:10px;min-height:42px;padding:8px 14px;cursor:pointer;background:#e6f2eb;color:var(--verde)}
 button.prim{background:var(--verde);color:#fff}button.perigo{background:#fdecea;color:var(--erro)}button:disabled{opacity:.5;cursor:default}
-.abas{display:flex;gap:6px;overflow-x:auto;padding:2px 0 12px}
-.abas button{white-space:nowrap;background:#fff;color:var(--sub);border:1.5px solid var(--linha)}
+.abas{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:2px 0 14px}
+@media(min-width:760px){.abas{grid-template-columns:repeat(7,1fr)}}
+.abas button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:60px;padding:8px 2px;font-size:12px;line-height:1.15;white-space:normal;text-align:center;background:#fff;color:var(--sub);border:1.5px solid var(--linha)}
+.abas button i{font-style:normal;font-size:21px;line-height:1}
 .abas button.on{background:var(--verde);color:#fff;border-color:var(--verde)}
-.abas .n{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:99px;background:var(--sol);color:#111;font-size:12px}
+.abas .n{position:absolute;top:3px;right:3px;min-width:18px;padding:0 5px;border-radius:99px;background:var(--sol);color:#111;font-size:11px;line-height:18px}
 .grid{display:grid;gap:10px}.g2{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
 .kpi{background:#fff;border-radius:14px;padding:14px;border:1.5px solid var(--linha);cursor:pointer;text-align:left;min-height:auto;color:var(--ink)}
 .kpi b{display:block;font-size:26px;color:var(--verde)}.kpi.alerta b{color:#8a5a00}
@@ -68,19 +70,19 @@ button.prim{background:var(--verde);color:#fff}button.perigo{background:#fdecea;
 
   <div id="telaPainel" class="hide">
     <nav class="abas" id="abas">
-      <button type="button" data-t="hoje" class="on">Hoje</button>
-      <button type="button" data-t="servicos">Serviços<span class="n hide" id="nOS"></span></button>
-      <button type="button" data-t="pontos">Pontos<span class="n hide" id="nSusp"></span></button>
-      <button type="button" data-t="ajustes">Ajustes<span class="n hide" id="nAj"></span></button>
-      <button type="button" data-t="atestados">Atestados<span class="n hide" id="nAte"></span></button>
-      <button type="button" data-t="obras">Obras</button>
-      <button type="button" data-t="equipe">Equipe</button>
-      <button type="button" data-t="espelho">Espelho</button>
-      <button type="button" data-t="ferias">Férias<span class="n hide" id="nAus"></span></button>
-      <button type="button" data-t="pernoites">Pernoites<span class="n hide" id="nPer"></span></button>
-      <button type="button" data-t="gerencial">Gerencial</button>
-      <button type="button" data-t="alertas">Alertas<span class="n hide" id="nAl"></span></button>
-      <button type="button" data-t="fechamento">Fechamento</button>
+      <button type="button" data-t="hoje" class="on"><i aria-hidden="true">🏠</i>Hoje</button>
+      <button type="button" data-t="servicos"><i aria-hidden="true">🛠️</i>Serviços<span class="n hide" id="nOS"></span></button>
+      <button type="button" data-t="pontos"><i aria-hidden="true">📍</i>Pontos<span class="n hide" id="nSusp"></span></button>
+      <button type="button" data-t="ajustes"><i aria-hidden="true">✏️</i>Ajustes<span class="n hide" id="nAj"></span></button>
+      <button type="button" data-t="atestados"><i aria-hidden="true">🩺</i>Atestados<span class="n hide" id="nAte"></span></button>
+      <button type="button" data-t="obras"><i aria-hidden="true">🏗️</i>Obras</button>
+      <button type="button" data-t="equipe"><i aria-hidden="true">👷</i>Equipe</button>
+      <button type="button" data-t="espelho"><i aria-hidden="true">📄</i>Espelho</button>
+      <button type="button" data-t="ferias"><i aria-hidden="true">🏖️</i>Férias<span class="n hide" id="nAus"></span></button>
+      <button type="button" data-t="pernoites"><i aria-hidden="true">🛏️</i>Pernoites<span class="n hide" id="nPer"></span></button>
+      <button type="button" data-t="gerencial"><i aria-hidden="true">📊</i>Gerencial</button>
+      <button type="button" data-t="alertas"><i aria-hidden="true">⚠️</i>Alertas<span class="n hide" id="nAl"></span></button>
+      <button type="button" data-t="fechamento"><i aria-hidden="true">📦</i>Fechamento</button>
     </nav>
 
     <!-- HOJE -->
