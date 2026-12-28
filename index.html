@@ -82,9 +82,10 @@ a{color:var(--azul2)}
 input[type=range]{padding:0;border:0;accent-color:var(--azul2)}
 .raios{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .raios button{width:auto;min-height:40px;padding:6px 12px;background:#e7f3ec;color:var(--azul);font-weight:600}
-nav.abas{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--linha);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:10;box-shadow:0 -4px 14px rgba(0,0,0,.06)}
+nav.abas{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--linha);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:10;box-shadow:0 -4px 14px rgba(0,0,0,.06)}
 nav.abas button{background:none;border-radius:0;min-height:60px;padding:8px 2px 6px;color:var(--sub);font-size:12.5px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:3px}
 nav.abas svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav.abas button{position:relative}nav.abas .n{position:absolute;top:4px;right:16%;background:var(--erro);color:#fff;border-radius:99px;font-size:11px;line-height:18px;min-width:18px;padding:0 5px}
 nav.abas button.on{color:var(--azul);box-shadow:inset 0 3px 0 var(--sol)}
 .tabela{overflow-x:auto;margin:0 -4px}.tabela table{width:100%;border-collapse:collapse;font-size:13px}
 .tabela th{background:var(--azul);color:#fff;font-weight:600;padding:6px 4px;font-size:12px;white-space:nowrap}
@@ -102,6 +103,15 @@ nav.abas button.on{color:var(--azul);box-shadow:inset 0 3px 0 var(--sol)}
 #ateFoto{width:100%;max-height:260px;object-fit:contain;border-radius:12px;background:#f3f6f4;margin-top:10px}
 .perBar{display:flex;gap:6px;margin:10px 0 6px}.perBar i{flex:1;height:12px;border-radius:99px;background:#e8ecea}.perBar i.a{background:#1f9d55}.perBar i.p{background:#f2c94c}
 .perPerg{border:2px solid #f2c94c;background:#fffbea}
+.osCard{border:1.5px solid var(--linha);border-radius:14px;padding:12px;margin:8px 0;background:#fff;cursor:pointer}.osCard b{font-size:16px}.osCard .small{margin-top:2px}
+.osSec{border:1px solid var(--linha);border-radius:14px;margin:10px 0;overflow:hidden;background:#fff}.osSec>summary{list-style:none;padding:12px 14px;font-weight:800;display:flex;justify-content:space-between;align-items:center;background:#f4f8f5;cursor:pointer}.osSec>summary::-webkit-details-marker{display:none}
+.osIt{padding:12px 14px;border-top:1px solid var(--linha)}.osIt h4{margin:0 0 8px;font-size:15px}.osIt.okk h4:before{content:'✔ ';color:var(--ok)}
+.snna{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.snna button{min-height:42px;padding:6px;background:#eef2f5;color:var(--ink);font-weight:700}.snna button.on.S{background:var(--ok);color:#fff}.snna button.on.N{background:var(--erro);color:#fff}.snna button.on.NA{background:#5b6b7c;color:#fff}
+.osIt textarea{width:100%;font:inherit;font-size:15px;padding:10px;border:1.5px solid #cdd7e2;border-radius:10px;margin-top:8px;min-height:44px}
+.fotoBtn{background:#e7f3ec;color:var(--azul);margin-top:8px;min-height:44px}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.thumbs span{display:inline-flex;align-items:center;gap:6px;background:#eef6ef;border-radius:8px;padding:6px 8px;font-size:13px;font-weight:700;color:var(--azul)}.thumbs img{width:54px;height:54px;object-fit:cover;border-radius:6px}.thumbs button{width:auto;min-height:auto;padding:2px 6px;background:none;color:var(--erro);font-size:16px}
+.medida{display:flex;gap:8px;align-items:center;margin-top:8px}.medida input{flex:1}.medida b{min-width:24px}
+.lido{font-size:12.5px;color:var(--alerta);margin-top:4px}
 .msgbox{border-radius:12px;padding:12px;font-weight:600;margin-top:12px}.msgbox.erro{background:#fdecea;color:var(--erro)}.msgbox.ok{background:#e7f6ee;color:var(--ok)}.msgbox.aviso{background:#fff4cc;color:#6b4a00}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .assina{position:fixed;inset:0;background:rgba(10,25,18,.55);z-index:50;display:flex;align-items:flex-end;justify-content:center}
@@ -338,6 +348,20 @@ details summary{cursor:pointer;font-weight:700;color:var(--azul);padding:6px 0}
   </div>
 
   <!-- HOLERITE -->
+  <div id="tab-servicos" class="hide">
+    <section class="card" id="osListaCard"><h2>Ordens de serviço</h2><div id="osLista"><span class="small">Carregando…</span></div><div id="osMsg"></div></section>
+    <div id="osDet" class="hide">
+      <button type="button" class="linkbtn" id="osVoltar">← Voltar às OS</button>
+      <section class="card"><h2 id="osTit"></h2><div class="small" id="osSub"></div><div id="osAviso"></div>
+        <div class="small" id="osFalta" style="margin-top:6px;font-weight:700"></div></section>
+      <div id="osSecs"></div>
+      <section class="card"><h2>Encerrar a OS</h2>
+        <label for="osObs">Observações gerais (pendências, pedidos do cliente)</label><textarea id="osObs" style="width:100%;font:inherit;padding:10px;border:1.5px solid #cdd7e2;border-radius:10px;min-height:70px"></textarea>
+        <button type="button" class="prim" id="osConcluir" style="margin-top:10px">Concluir e enviar para aprovação</button><div id="osFim"></div></section>
+    </div>
+    <input type="file" id="osCam" accept="image/*" capture="environment" class="hide">
+  </div>
+
   <div id="tab-holerite" class="hide">
     <section class="card"><h2>Holerites e recibos</h2><div class="lista" id="holLista"><span class="small">Carregando…</span></div>
       <div id="holMsg"></div></section>
@@ -390,6 +414,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--azul);padding:6px 0}
 
 <nav class="abas hide" id="abas">
   <button type="button" data-t="ponto" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Ponto</button>
+  <button type="button" data-t="servicos"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>Serviços<span class="n hide" id="nOS"></span></button>
   <button type="button" data-t="espelho"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Espelho</button>
   <button type="button" data-t="atestado"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 8v6M9 11h6"/></svg>Atestado</button>
   <button type="button" data-t="holerite"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M7 9v6M17 9v6"/></svg>Holerite</button>
@@ -398,7 +423,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--azul);padding:6px 0}
 <script>
 {
 /* ====== CONFIGURAÇÃO: cole aqui a URL do App da Web do Apps Script ====== */
-const APP_VER = 24;   // sobe junto com version.json a cada publicação
+const APP_VER = 25;   // sobe junto com version.json a cada publicação
 const API_URL = 'https://script.google.com/macros/s/AKfycbwEwXTe5AM5sa--2uejDj_CQi6NfHvwDwHYtlEnsYEqDVaAq_vZhputuggq0YbU3wUY0g/exec';
 /* ======================================================================== */
 
@@ -734,6 +759,158 @@ function mostrarRankTopo() {
 }
 mostrarRankTopo();
 
+/* ---------- ordens de serviço (checklist de instalação FV) ---------- */
+const OSV = { lista: [], atual: null, item: null, thumbs: {} };
+async function carregarOS() {
+  $('osDet').classList.add('hide'); $('osListaCard').classList.remove('hide');
+  const L = $('osLista');
+  const r = await api('minhasOS', { token: S.token }, 30000);
+  if (!r) { L.innerHTML = '<span class="small">Sem internet. Tente de novo.</span>'; return; }
+  if (!r.ok) { L.textContent = r.msg || 'Erro.'; return; }
+  OSV.lista = r.lista; L.innerHTML = '';
+  const abertas = r.lista.filter(o => o.status !== 'Concluída' && o.status !== 'Aprovada').length;
+  $('nOS').textContent = abertas; $('nOS').classList.toggle('hide', !abertas);
+  if (!r.lista.length) { L.innerHTML = '<span class="small">Nenhuma ordem de serviço para você.</span>'; return; }
+  r.lista.forEach(o => {
+    const c = el('div', null, 'osCard'), fim = o.status === 'Concluída' || o.status === 'Aprovada';
+    c.append(el('b', 'OS ' + o.num + ' · ' + o.cliente), el('div', (o.cidade ? o.cidade + ' · ' : '') + o.data + ' · ' + o.equipe, 'small'));
+    const t = el('span', o.status === 'Devolvida' ? 'Devolvida — corrigir' : fim ? o.status : o.falta ? 'Faltam ' + o.falta + ' itens' : 'Pronta para concluir', 'tag');
+    t.style.background = o.status === 'Devolvida' ? '#fdecea' : fim ? '#e7f6ee' : '#fff4cc'; t.style.display = 'inline-block'; t.style.marginTop = '6px';
+    c.append(t);
+    if (!fim) c.onclick = () => abrirOS(o.num); L.append(c);
+  });
+}
+function abrirOS(num) {
+  OSV.atual = OSV.lista.find(o => o.num === num); if (!OSV.atual) return;
+  $('osListaCard').classList.add('hide'); $('osDet').classList.remove('hide');
+  const o = OSV.atual;
+  $('osTit').textContent = 'OS ' + o.num + ' · ' + o.cliente;
+  $('osSub').textContent = (o.cidade ? o.cidade + ' · ' : '') + o.data + ' · Equipe: ' + o.equipe;
+  box('osAviso', o.status === 'Devolvida' && o.obsAdm ? 'Devolvida pela JCM: ' + o.obsAdm : '', 'erro');
+  $('osObs').value = o.obsEquipe || ''; box('osFim', '');
+  desenharOS(); window.scrollTo(0, 0);
+}
+function osAtualiza(r) { if (!r || !r.ok) return false; OSV.atual.resp = r.resp; OSV.atual.secoes = r.secoes; OSV.atual.falta = r.falta; return true; }
+function itemOk(it, a) {
+  a = a || {}; const f = (a.f || []).length;
+  if (it.tipo === 'etiqueta') return f > 0;
+  if (it.tipo === 'num' || it.tipo === 'opcao') return !!String(a.v || '').trim();
+  if (it.tipo === 'foto') return f > 0 || a.r === 'NA';
+  if (it.tipo === 'snna') return a.r === 'NA' || (a.r && (a.r !== 'N' || a.o) && (f > 0 || it.fotoOpc));
+  if (it.tipo === 'medida') return a.r === 'NA' || (f > 0 && !!String(a.v || '').trim());
+  return false;
+}
+function desenharOS() {
+  const o = OSV.atual, R = o.resp || {}, W = $('osSecs'), abertos = [...W.querySelectorAll('details[open]')].map(d => d.dataset.sec);
+  W.innerHTML = '';
+  $('osFalta').className = 'small'; $('osFalta').style.fontWeight = '700';
+  $('osFalta').textContent = o.falta ? 'Faltam ' + o.falta + ' item(ns) para concluir.' : '✔ Tudo preenchido — pode concluir.';
+  o.secoes.forEach((s, si) => {
+    const d = el('details', null, 'osSec'); d.dataset.sec = s.sec;
+    const okN = s.itens.filter(it => itemOk(it, R[it.id])).length;
+    const sm = el('summary'); sm.append(el('span', s.tit), el('span', okN + '/' + s.itens.length, 'tag')); d.append(sm);
+    if (abertos.indexOf(s.sec) >= 0 || (!abertos.length && si === 0)) d.open = true;
+    s.itens.forEach(it => d.append(desenharItem(it, R[it.id] || {})));
+    W.append(d);
+  });
+}
+function salvarItem(id, campos) {
+  return api('osResp', Object.assign({ token: S.token, num: OSV.atual.num, id }, campos), 30000).then(r => {
+    if (!r) { alertaOS('Sem internet: a resposta não foi salva. Tente de novo.'); return; }
+    if (!r.ok) { alertaOS(r.msg || 'Erro ao salvar.'); return; }
+    osAtualiza(r); desenharOS();
+  });
+}
+function alertaOS(t) { box('osFalta', t, 'erro'); $('osFalta').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+function desenharItem(it, a) {
+  const w = el('div', null, 'osIt' + (itemOk(it, a) ? ' okk' : ''));
+  w.append(el('h4', it.txt));
+  const obs = () => { const t = el('textarea'); t.placeholder = 'Observação' + (a.r === 'N' ? ' (obrigatória no "Não")' : ' (opcional)'); t.value = a.o || ''; t.onchange = () => salvarItem(it.id, { o: t.value }); return t; };
+  const snna = (opsNA) => {
+    const g = el('div', null, 'snna');
+    (opsNA ? [['NA', 'Não se aplica']] : [['S', 'Sim'], ['N', 'Não'], ['NA', 'NA']]).forEach(([k, txt]) => {
+      const b = el('button', txt, k + (a.r === k ? ' on' : '')); b.type = 'button'; b.onclick = () => salvarItem(it.id, { r: a.r === k ? '' : k }); g.append(b);
+    });
+    if (opsNA) g.style.gridTemplateColumns = '1fr';
+    return g;
+  };
+  if (it.tipo === 'snna') { w.append(snna()); w.append(obs()); if (a.r !== 'NA') w.append(fotoArea(it, a)); }
+  else if (it.tipo === 'foto') { w.append(fotoArea(it, a)); if (!(a.f || []).length) w.append(snna(true)); }
+  else if (it.tipo === 'etiqueta') {
+    w.append(fotoArea(it, a));
+    const x = a.x || {}, campos = it.alvo === 'modulo' ? [['fab', 'Fabricante'], ['modelo', 'Modelo'], ['wp', 'Potência (Wp)']] : [['fab', 'Fabricante'], ['modelo', 'Modelo'], ['kw', 'Potência (kW)'], ['sn', 'Nº de série']];
+    if ((a.f || []).length) {
+      w.append(el('div', Object.keys(x).length ? 'Lido da etiqueta — confira e corrija se precisar:' : 'Não consegui ler a etiqueta. Preencha:', 'lido'));
+      campos.forEach(([k, rot]) => { const l = el('label', rot), i = el('input'); i.value = x[k] || ''; i.onchange = () => { const nx = Object.assign({}, x, { [k]: k === 'wp' || k === 'kw' ? Number(String(i.value).replace(',', '.')) || '' : i.value }); salvarItem(it.id, { x: nx }); }; w.append(l, i); });
+    }
+  } else if (it.tipo === 'num') {
+    const i = el('input'); i.type = 'number'; i.inputMode = 'numeric'; i.value = a.v || ''; i.onchange = () => salvarItem(it.id, { v: i.value }); w.append(i);
+  } else if (it.tipo === 'opcao') {
+    const sel = el('select'); sel.append(el('option', 'Escolha…')); sel.options[0].value = '';
+    it.ops.forEach(op => { const oo = el('option', op); oo.value = op; if (a.v === op) oo.selected = true; sel.append(oo); });
+    sel.onchange = () => salvarItem(it.id, { v: sel.value }); w.append(sel);
+  } else if (it.tipo === 'medida') {
+    const g = el('div', null, 'snna'); g.style.gridTemplateColumns = '1fr';
+    const bna = el('button', a.r === 'NA' ? 'Não se aplica ✓ (tocar para desfazer)' : 'Não se aplica', 'NA' + (a.r === 'NA' ? ' on' : '')); bna.type = 'button';
+    bna.onclick = () => salvarItem(it.id, { r: a.r === 'NA' ? '' : 'NA' });
+    if (a.r !== 'NA') {
+      w.append(fotoArea(it, a));
+      const m = el('div', null, 'medida'), i = el('input'); i.inputMode = 'decimal'; i.placeholder = 'Valor'; i.value = a.v || '';
+      i.onchange = () => salvarItem(it.id, { v: i.value }); m.append(i, el('b', it.unid)); w.append(m);
+      if (a.auto && a.v) w.append(el('div', 'Valor lido da foto — confira com o visor.', 'lido'));
+      w.append(obs());
+    }
+    g.append(bna); w.append(g);
+  }
+  return w;
+}
+function fotoArea(it, a) {
+  const box2 = el('div'), th = el('div', null, 'thumbs');
+  (a.f || []).forEach((f, k) => {
+    const s = el('span'), src = OSV.thumbs[f.id];
+    if (src) { const im = el('img'); im.src = src; s.append(im); } else s.append(el('span', '📷 Foto ' + (k + 1)));
+    const del = el('button', '✕'); del.type = 'button'; del.title = 'Apagar foto';
+    del.onclick = async () => { del.disabled = true; const r = await api('osFotoDel', { token: S.token, num: OSV.atual.num, id: it.id, foto: f.id }, 30000); if (osAtualiza(r)) desenharOS(); };
+    s.append(del); th.append(s);
+  });
+  const b = el('button', (a.f || []).length ? '📷 Outra foto' : '📷 Tirar foto' + (it.tipo === 'etiqueta' ? ' da etiqueta' : it.tipo === 'medida' ? ' do alicate' : ''), 'fotoBtn'); b.type = 'button';
+  b.onclick = () => { OSV.item = it; $('osCam').value = ''; $('osCam').click(); };
+  box2.append(th, b); return box2;
+}
+function reduzirFoto(file) {
+  return new Promise((ok, erro) => {
+    const im = new Image(), u = URL.createObjectURL(file);
+    im.onload = () => {
+      const max = 1280, k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas');
+      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', 0.72));
+    };
+    im.onerror = () => { URL.revokeObjectURL(u); erro(new Error('foto')); };
+    im.src = u;
+  });
+}
+$('osCam').addEventListener('change', async () => {
+  const f = $('osCam').files[0], it = OSV.item; if (!f || !it) return;
+  box('osFalta', it.tipo === 'etiqueta' || it.tipo === 'medida' ? 'Enviando a foto e lendo os dados… (pode levar alguns segundos)' : 'Enviando a foto…', 'aviso');
+  try {
+    const url = await reduzirFoto(f), pos = st.pos || {};
+    const r = await api('osFoto', { token: S.token, num: OSV.atual.num, id: it.id, b64: url.split(',')[1], lat: pos.lat, lng: pos.lng }, 90000);
+    if (!r) { alertaOS('Sem internet: a foto não foi enviada. Tente de novo quando tiver sinal.'); return; }
+    if (!r.ok) { alertaOS(r.msg || 'Erro ao enviar a foto.'); return; }
+    const novos = (r.resp[it.id].f || []); if (novos.length) OSV.thumbs[novos[novos.length - 1].id] = url;
+    osAtualiza(r); desenharOS();
+  } catch (e) { alertaOS('Não foi possível ler a foto.'); }
+});
+$('osVoltar').addEventListener('click', carregarOS);
+$('osConcluir').addEventListener('click', async () => {
+  const b = $('osConcluir'); b.disabled = true; box('osFim', 'Enviando…', 'aviso');
+  const r = await api('osConcluir', { token: S.token, num: OSV.atual.num, obs: $('osObs').value }, 40000);
+  b.disabled = false;
+  if (!r) return box('osFim', 'Sem internet. Tente de novo.', 'erro');
+  box('osFim', r.msg, r.ok ? 'ok' : 'erro');
+  if (r.ok) setTimeout(carregarOS, 1800);
+});
+
 /* ---------- pernoite fora de Ipuã (diária de viagem) ---------- */
 function mostrarPernoite() {
   const p = S.pernoite, c = $('perCard');
@@ -1039,9 +1216,10 @@ $('btnObra').addEventListener('click', async () => {
 /* ---------- portal do colaborador: abas ---------- */
 const P = { mes: new Date(new Date().getFullYear(), new Date().getMonth(), 1) };
 function mostrarAba(t) {
-  ['ponto', 'espelho', 'atestado', 'holerite'].forEach(x => $('tab-' + x).classList.toggle('hide', x !== t));
+  ['ponto', 'servicos', 'espelho', 'atestado', 'holerite'].forEach(x => $('tab-' + x).classList.toggle('hide', x !== t));
   document.querySelectorAll('#abas button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
   window.scrollTo(0, 0);
+  if (t === 'servicos') carregarOS();
   if (t === 'espelho') carregarEspelho();
   if (t === 'atestado') carregarAtestados();
   if (t === 'holerite') carregarHolerites();

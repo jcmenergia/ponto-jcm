@@ -69,6 +69,7 @@ button.prim{background:var(--verde);color:#fff}button.perigo{background:#fdecea;
   <div id="telaPainel" class="hide">
     <nav class="abas" id="abas">
       <button type="button" data-t="hoje" class="on">Hoje</button>
+      <button type="button" data-t="servicos">Serviços<span class="n hide" id="nOS"></span></button>
       <button type="button" data-t="pontos">Pontos<span class="n hide" id="nSusp"></span></button>
       <button type="button" data-t="ajustes">Ajustes<span class="n hide" id="nAj"></span></button>
       <button type="button" data-t="atestados">Atestados<span class="n hide" id="nAte"></span></button>
@@ -90,6 +91,7 @@ button.prim{background:var(--verde);color:#fff}button.perigo{background:#fdecea;
         <button class="kpi" type="button" data-ir="atestados"><b id="kAte">–</b><span class="small">Atestados pendentes</span></button>
         <button class="kpi" type="button" data-ir="ferias"><b id="kAus">–</b><span class="small">Férias/afastamentos pendentes</span></button>
         <button class="kpi" type="button" data-ir="pernoites"><b id="kPer">–</b><span class="small">Pernoites para aprovar</span></button>
+        <button class="kpi" type="button" data-ir="servicos"><b id="kOS">–</b><span class="small">OS para aprovar</span></button>
         <button class="kpi" type="button" data-ir="alertas"><b id="kAl">–</b><span class="small">Alertas de jornada (7 dias)</span></button>
         <button class="kpi" type="button" data-ir="obras"><b id="kObras">–</b><span class="small">Obras ativas</span></button>
       </div>
@@ -183,6 +185,22 @@ button.prim{background:var(--verde);color:#fff}button.perigo{background:#fdecea;
       <section class="card"><h2>Férias e afastamentos</h2>
         <div class="abas" style="padding:0 0 6px"><button type="button" class="on" id="ausPend">Pendentes</button><button type="button" id="ausTodos">Todos</button></div>
         <div class="lista" id="ausLista"></div><div id="ausMsg"></div></section>
+    </div>
+
+    <!-- SERVIÇOS (OS) -->
+    <div data-aba="servicos" class="hide">
+      <section class="card"><h2>Nova ordem de serviço</h2>
+        <p class="small" style="margin-top:0">Escreva (ou fale pelo microfone do teclado) como mandaria no WhatsApp. Ex.: <i>Amanhã Giovani, William e Tiago instalar as placas do Valdir em Sales Oliveira</i></p>
+        <textarea id="osFrase" rows="3" style="width:100%;font:inherit;padding:10px;border:1.5px solid #cdd7e2;border-radius:10px"></textarea>
+        <button class="prim" type="button" id="osInterp" style="margin-top:8px">Gerar OS</button>
+        <div id="osPrev" class="hide" style="margin-top:12px">
+          <div class="filtros"><div><label for="osData">Data</label><input id="osData"></div><div><label for="osCli">Cliente</label><input id="osCli"></div></div>
+          <label for="osCid">Cidade</label><input id="osCid">
+          <label>Equipe</label><div id="osEq" style="display:flex;flex-wrap:wrap;gap:6px 14px"></div>
+          <p class="small">Serviço: Instalação de sistema fotovoltaico (checklist padrão)</p>
+          <button class="prim" type="button" id="osEnviar">Enviar OS para a equipe</button>
+        </div><div id="osMsgA"></div></section>
+      <section class="card"><h2>Ordens de serviço</h2><div class="lista" id="osListaA"></div><div id="osMsgL"></div></section>
     </div>
 
     <!-- PERNOITES -->
@@ -299,7 +317,7 @@ async function entrar() {
 function mostrar(t) {
   document.querySelectorAll('[data-aba]').forEach(x => x.classList.toggle('hide', x.dataset.aba !== t));
   document.querySelectorAll('#abas button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
-  ({ hoje: carregarHoje, pontos: carregarPontos, ajustes: carregarAjustes, atestados: carregarAtestados, obras: carregarObras, equipe: carregarEquipe, espelho: () => {}, alertas: carregarAlertas, fechamento: () => {}, ferias: carregarAus, pernoites: carregarPer, gerencial: () => {} })[t]();
+  ({ hoje: carregarHoje, pontos: carregarPontos, ajustes: carregarAjustes, atestados: carregarAtestados, obras: carregarObras, equipe: carregarEquipe, espelho: () => {}, alertas: carregarAlertas, fechamento: () => {}, ferias: carregarAus, pernoites: carregarPer, servicos: carregarOSAdm, gerencial: () => {} })[t]();
 }
 $('abas').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.t) mostrar(b.dataset.t); });
 document.querySelectorAll('[data-ir]').forEach(b => b.addEventListener('click', () => {
@@ -317,8 +335,9 @@ async function carregarHoje() {
   $('kSusp').textContent = r.pend.suspeitos; $('kAj').textContent = r.pend.ajustes; $('kAte').textContent = r.pend.atestados; $('kObras').textContent = r.obrasAtivas; $('kAl').textContent = r.pend.alertas || 0; contador('nAl', r.pend.alertas || 0);
   $('kAus').textContent = r.pend.ausencias || 0; contador('nAus', r.pend.ausencias || 0);
   $('kPer').textContent = r.pend.pernoites || 0; contador('nPer', r.pend.pernoites || 0);
+  $('kOS').textContent = r.pend.os || 0; contador('nOS', r.pend.os || 0);
   contador('nSusp', r.pend.suspeitos); contador('nAj', r.pend.ajustes); contador('nAte', r.pend.atestados);
-  document.querySelectorAll('.kpi').forEach((k, i) => k.classList.toggle('alerta', i < 6 && Number(k.querySelector('b').textContent) > 0));
+  document.querySelectorAll('.kpi').forEach((k, i) => k.classList.toggle('alerta', i < 7 && Number(k.querySelector('b').textContent) > 0));
   L.innerHTML = '';
   r.equipe.forEach(c => {
     const d = el('div'), a = el('div');
@@ -647,6 +666,49 @@ async function decidirAus(x, aprovar) {
 }
 $('ausPend').addEventListener('click', () => { A.ausSo = 'pendentes'; carregarAus(); });
 $('ausTodos').addEventListener('click', () => { A.ausSo = 'todos'; carregarAus(); });
+
+/* ---------- ordens de serviço ---------- */
+function abrirPdfAdm(b64, nome) {
+  const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([u], { type: 'application/pdf' })), w = window.open(url, '_blank');
+  if (!w) baixar(b64, nome, 'application/pdf');
+}
+$('osInterp').addEventListener('click', async () => {
+  const t = $('osFrase').value.trim(); if (!t) return box('osMsgA', 'Escreva a frase da OS.', 'erro');
+  box('osMsgA', 'Interpretando…', 'aviso');
+  const r = await adm('osInterpretar', { texto: t }); if (!r) return; if (!r.ok) return box('osMsgA', r.msg, 'erro');
+  box('osMsgA'); const p = r.prev; $('osPrev').classList.remove('hide');
+  $('osData').value = p.data; $('osCli').value = p.cliente; $('osCid').value = p.cidade;
+  const E = $('osEq'); E.innerHTML = ''; const sel = p.equipe.map(e => e.id);
+  r.colabs.forEach(c => { const l = el('label'), i = el('input'); i.type = 'checkbox'; i.value = c.id; i.checked = sel.indexOf(c.id) >= 0; i.style.width = 'auto'; l.style.cssText = 'display:flex;gap:6px;align-items:center;margin:0;color:var(--ink)'; l.append(i, document.createTextNode(c.nome.split(' ')[0])); E.append(l); });
+});
+$('osEnviar').addEventListener('click', async () => {
+  const eq = [...$('osEq').querySelectorAll('input:checked')].map(i => i.value);
+  box('osMsgA', 'Enviando…', 'aviso');
+  const r = await adm('osCriar', { data: $('osData').value.trim(), cliente: $('osCli').value.trim(), cidade: $('osCid').value.trim(), equipe: eq, texto: $('osFrase').value.trim() });
+  if (!r) return; box('osMsgA', r.msg, r.ok ? 'ok' : 'erro');
+  if (r.ok) { $('osPrev').classList.add('hide'); $('osFrase').value = ''; carregarOSAdm(); }
+});
+async function carregarOSAdm() {
+  const L = $('osListaA'); L.innerHTML = '<span class="small">Carregando…</span>';
+  const r = await adm('osLista', {}); if (!r) return; if (!r.ok) { L.textContent = r.msg; return; }
+  L.innerHTML = ''; if (!r.lista.length) { L.append(el('span', 'Nenhuma OS criada ainda.', 'small')); return; }
+  r.lista.forEach(o => {
+    const d = el('div'), a = el('div'), ac = el('div', null, 'acoes');
+    a.append(el('b', 'OS ' + o.num + ' · ' + o.cliente), el('div', (o.cidade ? o.cidade + ' · ' : '') + o.data + ' · ' + o.equipe, 'small'));
+    a.append(el('div', o.status === 'Concluída' ? 'Concluída em ' + o.concluida + ' — aguardando sua aprovação' : o.status === 'Aprovada' ? 'Aprovada — relatório no Drive' : o.status + (o.pend ? ' · faltam ' + o.pend + ' itens' : ''), 'small'));
+    if (o.obsEquipe) a.append(el('div', 'Equipe: ' + o.obsEquipe, 'small'));
+    const tg = el('span', o.status, 'tag ' + (o.status === 'Aprovada' ? 't-ok' : o.status === 'Concluída' ? 't-al' : o.status === 'Devolvida' ? 't-er' : '')); ac.append(tg);
+    const b = (txt, cls, fn) => { const x = el('button', txt, cls); x.type = 'button'; x.onclick = fn; ac.append(x); return x; };
+    b('Prévia PDF', 'sec', async e => { e.target.disabled = true; box('osMsgL', 'Gerando a prévia do relatório (até 1 minuto)…', 'aviso'); const r2 = await adm('osRelatorio', { num: o.num }, 120000); e.target.disabled = false; if (!r2) return; if (!r2.ok) return box('osMsgL', r2.msg, 'erro'); box('osMsgL'); abrirPdfAdm(r2.pdf, r2.nome); });
+    if (o.status === 'Concluída') {
+      b('Aprovar', 'prim', async e => { if (!confirm('Aprovar a OS ' + o.num + ' e salvar o relatório final no Drive?')) return; e.target.disabled = true; box('osMsgL', 'Gerando o relatório final…', 'aviso'); const r2 = await adm('osRelatorio', { num: o.num, aprovar: true }, 120000); e.target.disabled = false; if (!r2) return; box('osMsgL', r2.msg, r2.ok ? 'ok' : 'erro'); if (r2.ok) { abrirPdfAdm(r2.pdf, r2.nome); carregarOSAdm(); } });
+      b('Devolver', 'perigo', async () => { const obs = prompt('O que a equipe precisa corrigir?'); if (!obs) return; const r2 = await adm('osDevolver', { num: o.num, obs }); if (r2) { box('osMsgL', r2.msg, r2.ok ? 'ok' : 'erro'); carregarOSAdm(); } });
+    }
+    if (o.pdf) { const l = el('a', 'Abrir no Drive', 'small'); l.href = o.pdf; l.target = '_blank'; l.rel = 'noopener'; a.append(l); }
+    d.append(a, ac); L.append(d);
+  });
+}
 
 /* ---------- pernoites (diária de viagem) ---------- */
 A.perSo = 'pendentes';
