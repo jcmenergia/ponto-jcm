@@ -25,12 +25,15 @@ input,select,textarea{width:100%;font:inherit;font-size:15px;padding:10px;border
 :focus-visible{outline:3px solid var(--sol);outline-offset:1px}
 button{font:inherit;font-weight:700;border:0;border-radius:10px;min-height:42px;padding:8px 14px;cursor:pointer;background:#e6f2eb;color:var(--verde)}
 button.prim{background:var(--verde);color:#fff}button.perigo{background:#fdecea;color:var(--erro)}button:disabled{opacity:.5;cursor:default}
-.abas{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:2px 0 14px}
-@media(min-width:760px){.abas{grid-template-columns:repeat(7,1fr)}}
-.abas button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:60px;padding:8px 2px;font-size:12px;line-height:1.15;white-space:normal;text-align:center;background:#fff;color:var(--sub);border:1.5px solid var(--linha)}
-.abas button i{font-style:normal;font-size:21px;line-height:1}
+.abas{display:flex;gap:6px;overflow-x:auto;padding:2px 0 12px}
+.abas button{white-space:nowrap;background:#fff;color:var(--sub);border:1.5px solid var(--linha)}
 .abas button.on{background:var(--verde);color:#fff;border-color:var(--verde)}
-.abas .n{position:absolute;top:3px;right:3px;min-width:18px;padding:0 5px;border-radius:99px;background:var(--sol);color:#111;font-size:11px;line-height:18px}
+nav.abas{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:2px 0 14px;overflow:visible}
+@media(min-width:760px){nav.abas{grid-template-columns:repeat(7,1fr)}}
+nav.abas button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:60px;padding:8px 2px;font-size:12px;line-height:1.15;white-space:normal;text-align:center}
+nav.abas button i{font-style:normal;font-size:21px;line-height:1}
+nav.abas .n{position:absolute;top:3px;right:3px;min-width:18px;padding:0 5px;border-radius:99px;background:var(--sol);color:#111;font-size:11px;line-height:18px}
+.thumbsA{display:flex;flex-wrap:wrap;gap:8px}.thumbsA img{width:150px;height:150px;object-fit:cover;border-radius:10px;cursor:zoom-in}
 .grid{display:grid;gap:10px}.g2{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
 .kpi{background:#fff;border-radius:14px;padding:14px;border:1.5px solid var(--linha);cursor:pointer;text-align:left;min-height:auto;color:var(--ink)}
 .kpi b{display:block;font-size:26px;color:var(--verde)}.kpi.alerta b{color:#8a5a00}
@@ -72,6 +75,7 @@ button.prim{background:var(--verde);color:#fff}button.perigo{background:#fdecea;
     <nav class="abas" id="abas">
       <button type="button" data-t="hoje" class="on"><i aria-hidden="true">🏠</i>Hoje</button>
       <button type="button" data-t="servicos"><i aria-hidden="true">🛠️</i>Serviços<span class="n hide" id="nOS"></span></button>
+      <button type="button" data-t="veiculos"><i aria-hidden="true">🚗</i>Veículos<span class="n hide" id="nVei"></span></button>
       <button type="button" data-t="pontos"><i aria-hidden="true">📍</i>Pontos<span class="n hide" id="nSusp"></span></button>
       <button type="button" data-t="ajustes"><i aria-hidden="true">✏️</i>Ajustes<span class="n hide" id="nAj"></span></button>
       <button type="button" data-t="atestados"><i aria-hidden="true">🩺</i>Atestados<span class="n hide" id="nAte"></span></button>
@@ -94,6 +98,7 @@ button.prim{background:var(--verde);color:#fff}button.perigo{background:#fdecea;
         <button class="kpi" type="button" data-ir="ferias"><b id="kAus">–</b><span class="small">Férias/afastamentos pendentes</span></button>
         <button class="kpi" type="button" data-ir="pernoites"><b id="kPer">–</b><span class="small">Pernoites para aprovar</span></button>
         <button class="kpi" type="button" data-ir="servicos"><b id="kOS">–</b><span class="small">OS para aprovar</span></button>
+        <button class="kpi" type="button" data-ir="veiculos"><b id="kVei">–</b><span class="small">Alertas de veículos</span></button>
         <button class="kpi" type="button" data-ir="alertas"><b id="kAl">–</b><span class="small">Alertas de jornada (7 dias)</span></button>
         <button class="kpi" type="button" data-ir="obras"><b id="kObras">–</b><span class="small">Obras ativas</span></button>
       </div>
@@ -187,6 +192,28 @@ button.prim{background:var(--verde);color:#fff}button.perigo{background:#fdecea;
       <section class="card"><h2>Férias e afastamentos</h2>
         <div class="abas" style="padding:0 0 6px"><button type="button" class="on" id="ausPend">Pendentes</button><button type="button" id="ausTodos">Todos</button></div>
         <div class="lista" id="ausLista"></div><div id="ausMsg"></div></section>
+    </div>
+
+    <!-- VEÍCULOS -->
+    <div data-aba="veiculos" class="hide">
+      <section class="card"><h2>Frota</h2><div class="lista" id="veiFrota"><span class="small">Carregando…</span></div>
+        <button type="button" class="sec" id="veiNovo" style="margin-top:8px">+ Cadastrar veículo</button>
+        <div id="veiEdit" class="hide" style="margin-top:10px;border-top:1px solid var(--linha);padding-top:10px">
+          <h2 id="veiEditTit">Veículo</h2>
+          <div class="filtros"><div><label for="veNome">Nome</label><input id="veNome"></div><div><label for="vePlaca">Placa</label><input id="vePlaca" style="text-transform:uppercase"></div></div>
+          <div class="filtros"><div><label for="veKm">Km atual</label><input id="veKm" inputmode="numeric"></div><div><label for="veAtivo">Situação</label><select id="veAtivo"><option value="1">Ativo</option><option value="0">Inativo</option></select></div></div>
+          <div class="filtros"><div><label for="veOleoCada">Troca de óleo a cada (km)</label><input id="veOleoCada" inputmode="numeric"></div><div><label for="veOleoUlt">Km da última troca de óleo</label><input id="veOleoUlt" inputmode="numeric"></div></div>
+          <div class="filtros"><div><label for="veRevCada">Revisão a cada (km)</label><input id="veRevCada" inputmode="numeric"></div><div><label for="veRevUlt">Km da última revisão</label><input id="veRevUlt" inputmode="numeric"></div></div>
+          <div class="filtros"><div><label for="veLic">Vencimento do licenciamento</label><input id="veLic" type="date"></div><div><label for="veSeg">Vencimento do seguro</label><input id="veSeg" type="date"></div></div>
+          <label for="veObs">Observações</label><input id="veObs">
+          <div class="acoes" style="display:flex;gap:8px;margin-top:10px"><button type="button" class="prim" id="veSalvar">Salvar</button><button type="button" class="sec" id="veCancelar">Cancelar</button></div>
+        </div><div id="veiMsgF"></div></section>
+      <section class="card"><h2>Uso dos veículos</h2>
+        <div class="filtros"><div><label for="veiMes">Mês</label><input id="veiMes" type="month"></div><div><button class="prim" type="button" id="btnVeiMes" style="width:100%">Ver</button></div></div>
+        <div class="lista" id="veiUsos"></div><div id="veiMsgU"></div>
+        <div id="veiFotos" class="thumbsA" style="margin-top:8px"></div></section>
+      <section class="card"><h2>Km rodados por colaborador no mês</h2><div class="lista" id="veiColab"></div></section>
+      <section class="card"><h2>Abastecimentos do mês</h2><div class="lista" id="veiAbs"></div></section>
     </div>
 
     <!-- SERVIÇOS (OS) -->
@@ -319,7 +346,7 @@ async function entrar() {
 function mostrar(t) {
   document.querySelectorAll('[data-aba]').forEach(x => x.classList.toggle('hide', x.dataset.aba !== t));
   document.querySelectorAll('#abas button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
-  ({ hoje: carregarHoje, pontos: carregarPontos, ajustes: carregarAjustes, atestados: carregarAtestados, obras: carregarObras, equipe: carregarEquipe, espelho: () => {}, alertas: carregarAlertas, fechamento: () => {}, ferias: carregarAus, pernoites: carregarPer, servicos: carregarOSAdm, gerencial: () => {} })[t]();
+  ({ hoje: carregarHoje, pontos: carregarPontos, ajustes: carregarAjustes, atestados: carregarAtestados, obras: carregarObras, equipe: carregarEquipe, espelho: () => {}, alertas: carregarAlertas, fechamento: () => {}, ferias: carregarAus, pernoites: carregarPer, servicos: carregarOSAdm, veiculos: carregarVei, gerencial: () => {} })[t]();
 }
 $('abas').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.t) mostrar(b.dataset.t); });
 document.querySelectorAll('[data-ir]').forEach(b => b.addEventListener('click', () => {
@@ -338,8 +365,9 @@ async function carregarHoje() {
   $('kAus').textContent = r.pend.ausencias || 0; contador('nAus', r.pend.ausencias || 0);
   $('kPer').textContent = r.pend.pernoites || 0; contador('nPer', r.pend.pernoites || 0);
   $('kOS').textContent = r.pend.os || 0; contador('nOS', r.pend.os || 0);
+  $('kVei').textContent = r.pend.veiculos || 0; contador('nVei', r.pend.veiculos || 0);
   contador('nSusp', r.pend.suspeitos); contador('nAj', r.pend.ajustes); contador('nAte', r.pend.atestados);
-  document.querySelectorAll('.kpi').forEach((k, i) => k.classList.toggle('alerta', i < 7 && Number(k.querySelector('b').textContent) > 0));
+  document.querySelectorAll('.kpi').forEach((k, i) => k.classList.toggle('alerta', i < 8 && Number(k.querySelector('b').textContent) > 0));
   L.innerHTML = '';
   r.equipe.forEach(c => {
     const d = el('div'), a = el('div');
@@ -669,6 +697,90 @@ async function decidirAus(x, aprovar) {
 $('ausPend').addEventListener('click', () => { A.ausSo = 'pendentes'; carregarAus(); });
 $('ausTodos').addEventListener('click', () => { A.ausSo = 'todos'; carregarAus(); });
 
+
+/* ---------- veículos ---------- */
+const VA = { dados: null, edit: null };
+const kmTxt = n => Number(n || 0).toLocaleString('pt-BR') + ' km';
+const isoDeBr = d => { const m = String(d || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; };
+const brDeIso = d => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; };
+async function carregarVei() {
+  if (!$('veiMes').value) { const d = new Date(); $('veiMes').value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+  const F = $('veiFrota'); F.innerHTML = '<span class="small">Carregando…</span>';
+  const r = await adm('veiculos', { mes: $('veiMes').value }, 60000); if (!r) return;
+  if (!r.ok) { F.textContent = r.msg; return; }
+  VA.dados = r; F.innerHTML = '';
+  r.frota.forEach(v => {
+    const d = el('div'), a = el('div'), ac = el('div', null, 'acoes');
+    a.append(el('b', v.nome + (v.placa ? ' · ' + v.placa : '') + (v.ativo ? '' : ' (inativo)')),
+      el('div', kmTxt(v.km) + ' · ' + (v.emUsoPor ? 'com ' + v.emUsoPor : 'na garagem') + ' · no mês: ' + kmTxt(v.kmMes) + (v.gastoMes ? ' · combustível ' + brl(v.gastoMes) : ''), 'small'));
+    v.alertas.forEach(x => { const t = el('span', x.txt, 'tag ' + (x.nivel === 'vencido' ? 't-er' : x.nivel === 'proximo' ? 't-al' : '')); t.style.margin = '4px 4px 0 0'; a.append(t); });
+    const e = el('button', 'Editar', 'sec'); e.type = 'button'; e.onclick = () => editarVei(v); ac.append(e);
+    if (v.uso) { const x = el('button', 'Encerrar uso', 'perigo'); x.type = 'button'; x.onclick = () => encerrarUsoVei(v); ac.append(x); }
+    d.append(a, ac); F.append(d);
+  });
+  const U = $('veiUsos'); U.innerHTML = '';
+  if (!r.usos.length) U.append(el('span', 'Nenhum uso de veículo registrado no mês.', 'small'));
+  r.usos.forEach(u => {
+    const d = el('div'), a = el('div'), ac = el('div', null, 'acoes');
+    a.append(el('b', u.veiculo + ' · ' + u.colab), el('div', 'Retirada ' + u.ret + ' (' + kmTxt(u.kmRet) + ')' + (u.status === 'Em uso' ? ' · em uso' : ' → devolução ' + u.dev + ' (' + kmTxt(u.kmDev) + ') · ' + kmTxt(u.km) + ' rodados'), 'small'));
+    if (u.destino) a.append(el('div', 'Destino: ' + u.destino, 'small'));
+    if (u.avarias) a.append(el('div', 'Obs.: ' + u.avarias, 'small'));
+    if (u.alerta) { const t = el('span', '⚠ ' + u.alerta, 'tag t-al'); t.style.whiteSpace = 'normal'; a.append(t); }
+    const b = (txt, fn) => { const x = el('button', txt, 'sec'); x.type = 'button'; x.onclick = fn; ac.append(x); };
+    const mapa = (txt, la, lo) => { if (!la) return; const l = el('a', txt, 'small'); l.href = 'https://www.google.com/maps?q=' + la + ',' + lo; l.target = '_blank'; l.rel = 'noopener'; l.style.marginRight = '10px'; a.append(l); };
+    mapa('📍 local da retirada', u.latRet, u.lngRet); mapa('📍 local da devolução', u.latDev, u.lngDev);
+    b('Fotos', () => fotosVei(u.fotosRet.concat(u.fotosDev), u.veiculo + ' · ' + u.colab));
+    d.append(a, ac); U.append(d);
+  });
+  const C = $('veiColab'); C.innerHTML = '';
+  if (!r.porColab.length) C.append(el('span', 'Sem devoluções registradas no mês.', 'small'));
+  r.porColab.forEach(x => { const d = el('div'); d.append(el('span', x.colab + ' · ' + x.usos + ' uso(s)'), el('b', kmTxt(x.km))); C.append(d); });
+  const B = $('veiAbs'); B.innerHTML = '';
+  if (!r.abastecimentos.length) B.append(el('span', 'Nenhum abastecimento no mês.', 'small'));
+  r.abastecimentos.forEach(x => {
+    const d = el('div'), a = el('div'), ac = el('div', null, 'acoes');
+    a.append(el('b', x.veiculo + ' · ' + brl(x.valor)), el('div', x.em + ' · ' + x.colab + ' · ' + String(x.litros).replace('.', ',') + ' L · ' + kmTxt(x.km) + (x.kml ? ' · ' + String(x.kml).replace('.', ',') + ' km/l' : ''), 'small'));
+    if (x.foto) { const f = el('button', 'Cupom', 'sec'); f.type = 'button'; f.onclick = () => fotosVei([x.foto], 'Cupom ' + x.veiculo + ' ' + x.em); ac.append(f); }
+    d.append(a, ac); B.append(d);
+  });
+  const tot = r.abastecimentos.reduce((s, x) => s + (x.valor || 0), 0);
+  if (tot) { const t = el('div'); t.append(el('b', 'Total combustível'), el('b', brl(tot))); B.append(t); }
+}
+function editarVei(v) {
+  VA.edit = v ? v.id : 'novo'; $('veiEdit').classList.remove('hide');
+  $('veiEditTit').textContent = v ? 'Editar ' + v.nome : 'Novo veículo';
+  const set = (id, val) => $(id).value = val == null ? '' : val;
+  set('veNome', v && v.nome); set('vePlaca', v && v.placa); set('veKm', v && v.km); set('veAtivo', v && !v.ativo ? '0' : '1');
+  set('veOleoCada', v ? v.oleoCada : 10000); set('veOleoUlt', v && v.oleoUlt); set('veRevCada', v ? v.revCada : 10000); set('veRevUlt', v && v.revUlt);
+  set('veLic', v && isoDeBr(v.lic)); set('veSeg', v && isoDeBr(v.seg)); set('veObs', v && v.obs);
+  $('veiEdit').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+$('veiNovo').addEventListener('click', () => editarVei(null));
+$('veCancelar').addEventListener('click', () => $('veiEdit').classList.add('hide'));
+$('veSalvar').addEventListener('click', async () => {
+  const campos = { nome: $('veNome').value, placa: $('vePlaca').value, km: $('veKm').value, oleoCada: $('veOleoCada').value, oleoUlt: $('veOleoUlt').value,
+    revCada: $('veRevCada').value, revUlt: $('veRevUlt').value, lic: brDeIso($('veLic').value), seg: brDeIso($('veSeg').value), obs: $('veObs').value, ativo: $('veAtivo').value === '1' };
+  box('veiMsgF', 'Salvando…', 'aviso');
+  const r = await adm('veicSalvar', { id: VA.edit, campos }); if (!r) return;
+  box('veiMsgF', r.msg, r.ok ? 'ok' : 'erro'); if (r.ok) { $('veiEdit').classList.add('hide'); carregarVei(); }
+});
+async function encerrarUsoVei(v) {
+  const km = prompt(v.nome + ' está com ' + v.emUsoPor + '. Qual o km atual do painel para encerrar o uso?'); if (!km) return;
+  const r = await adm('veicEncerrar', { uso: v.uso, km }); if (!r) return;
+  box('veiMsgF', r.msg, r.ok ? 'ok' : 'erro'); if (r.ok) carregarVei();
+}
+async function fotosVei(ids, tit) {
+  const W = $('veiFotos'); W.innerHTML = ''; W.append(el('div', tit + ' — carregando ' + ids.length + ' foto(s)…', 'small'));
+  W.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const imgs = [];
+  for (const id of ids) {
+    const r = await adm('veicFoto', { foto: id }, 60000);
+    if (r && r.ok) { const im = el('img'); im.src = 'data:image/jpeg;base64,' + r.b64; im.onclick = () => { const w = window.open(); if (w) w.document.write('<img src="' + im.src + '" style="max-width:100%">'); }; imgs.push(im); }
+  }
+  W.innerHTML = ''; W.append(el('div', tit + (imgs.length ? '' : ' — nenhuma foto encontrada'), 'small')); imgs.forEach(i => W.append(i));
+  if (imgs.length) { const n = el('div', 'Na retirada e na devolução, a primeira foto é a do painel.', 'small'); n.style.width = '100%'; W.append(n); }
+}
+$('btnVeiMes').addEventListener('click', carregarVei);
 /* ---------- ordens de serviço ---------- */
 function abrirPdfAdm(b64, nome) {
   const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);

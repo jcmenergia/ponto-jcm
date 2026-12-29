@@ -101,6 +101,8 @@ nav.abas button.on{color:var(--azul);box-shadow:inset 0 3px 0 var(--sol)}
 .t-Pendente{background:#fff4cc;color:#6b4a00}.t-Aprovado{background:#e7f6ee;color:var(--ok)}.t-Recusado{background:#fdecea;color:var(--erro)}
 .chk{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:14px;color:var(--ink)}.chk input{width:22px;height:22px;flex:none;margin-top:2px}
 #ateFoto{width:100%;max-height:260px;object-fit:contain;border-radius:12px;background:#f3f6f4;margin-top:10px}
+.filtros2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.veiUso{background:#eef6ef;border-radius:12px;padding:10px 12px;color:var(--ink);font-size:14px}
 .perBar{display:flex;gap:6px;margin:10px 0 6px}.perBar i{flex:1;height:12px;border-radius:99px;background:#e8ecea}.perBar i.a{background:#1f9d55}.perBar i.p{background:#f2c94c}
 .perPerg{border:2px solid #f2c94c;background:#fffbea}
 .osCard{border:1.5px solid var(--linha);border-radius:14px;padding:12px;margin:8px 0;background:#fff;cursor:pointer}.osCard b{font-size:16px}.osCard .small{margin-top:2px}
@@ -239,6 +241,29 @@ details summary{cursor:pointer;font-weight:700;color:var(--azul);padding:6px 0}
         <button class="sec hide" id="btnPerOntem" type="button">Esqueci de marcar a noite de ontem</button>
         <div class="lista" id="perLista" style="margin-top:8px"></div>
       </details>
+    </section>
+
+    <section class="card" id="veiCard">
+      <h2>🚗 Veículo da JCM</h2>
+      <div id="veiStatus" class="small">Carregando…</div>
+      <div class="botoes" id="veiBotoes" style="margin-top:10px"></div>
+      <div id="veiForm" class="hide" style="margin-top:10px">
+        <h3 id="veiFormTit" style="margin:4px 0 8px;font-size:16px"></h3>
+        <div id="veiSelBox"><label for="veiSel">Veículo</label><select id="veiSel"></select>
+          <label for="veiDest">Destino / obra (opcional)</label><input id="veiDest" placeholder="Ex.: Valdir — Sales Oliveira"></div>
+        <div id="veiPainelBox"><label>1. Foto do painel (km)</label>
+          <button type="button" class="fotoBtn" id="veiFotoPainel">📷 Foto do painel</button><div class="thumbs" id="veiThPainel"></div>
+          <label for="veiKm">Km do painel</label><input id="veiKm" inputmode="numeric" placeholder="Ex.: 45231"><div class="lido hide" id="veiKmLido"></div></div>
+        <div id="veiLatBox"><label id="veiLatTit">2. Fotos do veículo (frente, laterais e traseira)</label>
+          <button type="button" class="fotoBtn" id="veiFotoLat">📷 Adicionar foto do veículo</button><div class="thumbs" id="veiThLat"></div></div>
+        <div id="veiAvBox"><label for="veiAv">Avarias, problemas ou observações (se houver)</label><textarea id="veiAv" rows="2" style="width:100%;font:inherit;padding:10px;border:1.5px solid #cdd7e2;border-radius:10px"></textarea></div>
+        <div id="veiAbsBox"><label>Foto do cupom do posto</label>
+          <button type="button" class="fotoBtn" id="veiFotoCupom">📷 Foto do cupom</button><div class="thumbs" id="veiThCupom"></div>
+          <div class="filtros2"><div><label for="veiLitros">Litros</label><input id="veiLitros" inputmode="decimal"></div><div><label for="veiValor">Valor (R$)</label><input id="veiValor" inputmode="decimal"></div></div></div>
+        <div class="botoes" style="margin-top:12px"><button type="button" class="prim" id="veiOk"></button><button type="button" class="sec" id="veiCancel">Cancelar</button></div>
+        <div id="veiMsg"></div>
+      </div>
+      <input type="file" id="veiCam" accept="image/*" capture="environment" class="hide">
     </section>
 
     <section class="card"><details id="ajDet"><summary>Esqueceu de bater o ponto? Pedir ajuste</summary>
@@ -423,7 +448,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--azul);padding:6px 0}
 <script>
 {
 /* ====== CONFIGURAÇÃO: cole aqui a URL do App da Web do Apps Script ====== */
-const APP_VER = 25;   // sobe junto com version.json a cada publicação
+const APP_VER = 26;   // sobe junto com version.json a cada publicação
 const API_URL = 'https://script.google.com/macros/s/AKfycbwEwXTe5AM5sa--2uejDj_CQi6NfHvwDwHYtlEnsYEqDVaAq_vZhputuggq0YbU3wUY0g/exec';
 /* ======================================================================== */
 
@@ -584,6 +609,7 @@ async function ping() {
   if (r.jornadaHoje) S.jornada = { data: hoje(), h: r.jornadaHoje };
   if (r.ranking) { S.ranking = r.ranking; mostrarRankTopo(); }
   if (r.pernoite) { S.pernoite = r.pernoite; mostrarPernoite(); }
+  if (r.veiculo) { S.veiculo = r.veiculo; if (!VE.modo) mostrarVeiculo(); }
   if (r.termo) S.termo = Object.assign({}, S.termo, r.termo, { texto: r.termo.texto || (S.termo && S.termo.texto) });
   if (r.tokenInvalido) { S.token = null; salvar(); msg('Este celular foi desativado. Ative novamente.', 'erro'); }
   if (r.hoje) r.hoje.forEach(x => { const h = S.hist.find(y => y.idLocal === x.idLocal); if (h) h.status = x.status; });
@@ -962,6 +988,96 @@ $('perDet').addEventListener('toggle', () => { if ($('perDet').open) carregarPer
 $('perSim').addEventListener('click', async () => { $('perPerg').classList.add('hide'); await marcarPernoite('hoje', 'Saída', 'perMsg'); $('perCard').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
 $('perNao').addEventListener('click', () => $('perPerg').classList.add('hide'));
 mostrarPernoite();
+
+/* ---------- veículos: retirada, devolução e abastecimento ---------- */
+const VE = { modo: null, painel: null, lat: [], cupom: null, kmLido: null, alvo: null };
+function mostrarVeiculo() {
+  const v = S.veiculo, c = $('veiCard');
+  if (!S.token || !v) { c.classList.add('hide'); return; }
+  c.classList.remove('hide');
+  const B = $('veiBotoes'); B.innerHTML = '';
+  const bt = (t, cls, fn) => { const b = el('button', t, cls); b.type = 'button'; b.onclick = fn; B.append(b); };
+  if (v.uso) {
+    $('veiStatus').innerHTML = '';
+    const d = el('div', null, 'veiUso');
+    d.append(el('b', v.uso.veiculo), el('div', 'Retirado em ' + v.uso.ret + ' com ' + Number(v.uso.kmRet).toLocaleString('pt-BR') + ' km' + (v.uso.destino ? ' · ' + v.uso.destino : '')));
+    $('veiStatus').append(d);
+    bt('⛽ Abastecimento', 'sec', () => abrirVei('abastecer')); bt('Devolver veículo', 'prim', () => abrirVei('devolver'));
+  } else {
+    $('veiStatus').textContent = 'Você não está com nenhum veículo. Ao pegar um carro da JCM, registre aqui.';
+    bt('Pegar veículo', 'prim', () => abrirVei('retirar'));
+  }
+  $('veiForm').classList.toggle('hide', !VE.modo); B.classList.toggle('hide', !!VE.modo);
+}
+function abrirVei(modo) {
+  Object.assign(VE, { modo, painel: null, lat: [], cupom: null, kmLido: null });
+  const v = S.veiculo, show = (id, on) => $(id).classList.toggle('hide', !on);
+  $('veiFormTit').textContent = { retirar: 'Pegar veículo', devolver: 'Devolver ' + (v.uso ? v.uso.veiculo : ''), abastecer: 'Abastecimento — ' + (v.uso ? v.uso.veiculo : '') }[modo];
+  show('veiSelBox', modo === 'retirar'); show('veiLatBox', modo !== 'abastecer'); show('veiAvBox', modo === 'devolver'); show('veiAbsBox', modo === 'abastecer');
+  $('veiLatTit').textContent = '2. Fotos do veículo (frente, laterais e traseira)';
+  $('veiOk').textContent = { retirar: 'Confirmar retirada', devolver: 'Confirmar devolução', abastecer: 'Registrar abastecimento' }[modo];
+  ['veiKm', 'veiAv', 'veiLitros', 'veiValor', 'veiDest'].forEach(i => $(i).value = '');
+  $('veiKmLido').classList.add('hide'); box('veiMsg', '');
+  if (modo === 'retirar') {
+    const sel = $('veiSel'); sel.innerHTML = ''; sel.append(el('option', 'Escolha…')); sel.options[0].value = '';
+    v.veics.forEach(x => { const o = el('option', x.nome + (x.placa ? ' · ' + x.placa : '') + (x.emUsoPor ? ' (com ' + x.emUsoPor + ')' : '')); o.value = x.id; o.disabled = !!x.emUsoPor; sel.append(o); });
+  }
+  desenharThumbsVei(); mostrarVeiculo(); $('veiCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function desenharThumbsVei() {
+  const th = (id, lista, onDel) => { const T = $(id); T.innerHTML = ''; lista.forEach((u, k) => { const s = el('span'), im = el('img'); im.src = 'data:image/jpeg;base64,' + u; const x = el('button', '✕'); x.type = 'button'; x.onclick = () => { onDel(k); desenharThumbsVei(); }; s.append(im, x); T.append(s); }); };
+  th('veiThPainel', VE.painel ? [VE.painel] : [], () => VE.painel = null);
+  th('veiThLat', VE.lat, k => VE.lat.splice(k, 1));
+  th('veiThCupom', VE.cupom ? [VE.cupom] : [], () => VE.cupom = null);
+  $('veiFotoLat').textContent = VE.lat.length ? '📷 Outra foto do veículo (' + VE.lat.length + '/4)' : '📷 Adicionar foto do veículo';
+  $('veiFotoLat').disabled = VE.lat.length >= 4;
+}
+function fotoVei(alvo) { VE.alvo = alvo; $('veiCam').value = ''; $('veiCam').click(); }
+$('veiFotoPainel').addEventListener('click', () => fotoVei('painel'));
+$('veiFotoLat').addEventListener('click', () => fotoVei('lat'));
+$('veiFotoCupom').addEventListener('click', () => fotoVei('cupom'));
+$('veiCancel').addEventListener('click', () => { VE.modo = null; mostrarVeiculo(); });
+$('veiCam').addEventListener('change', async () => {
+  const f = $('veiCam').files[0]; if (!f) return;
+  let b64; try { b64 = (await reduzirFoto(f)).split(',')[1]; } catch (e) { return box('veiMsg', 'Não foi possível ler a foto.', 'erro'); }
+  if (VE.alvo === 'lat') { VE.lat.push(b64); desenharThumbsVei(); return; }
+  if (VE.alvo === 'painel') {
+    VE.painel = b64; desenharThumbsVei(); box('veiMsg', 'Lendo o km da foto…', 'aviso');
+    const veic = VE.modo === 'retirar' ? $('veiSel').value : S.veiculo.uso && S.veiculo.uso.veic;
+    const r = await api('veicLerKm', { token: S.token, b64, veic }, 60000); box('veiMsg', '');
+    if (r && r.ok && r.km) { VE.kmLido = r.km; if (!$('veiKm').value) $('veiKm').value = r.km; $('veiKmLido').textContent = 'Km lido da foto: ' + r.km.toLocaleString('pt-BR') + ' — confira com o painel.'; $('veiKmLido').classList.remove('hide'); }
+    else { $('veiKmLido').textContent = 'Não consegui ler o km na foto. Digite o km do painel.'; $('veiKmLido').classList.remove('hide'); }
+    return;
+  }
+  if (VE.alvo === 'cupom') {
+    VE.cupom = b64; desenharThumbsVei(); box('veiMsg', 'Lendo o cupom…', 'aviso');
+    const r = await api('veicLerCupom', { token: S.token, b64 }, 60000); box('veiMsg', '');
+    if (r && r.ok) { if (r.litros && !$('veiLitros').value) $('veiLitros').value = String(r.litros).replace('.', ','); if (r.valor && !$('veiValor').value) $('veiValor').value = r.valor.toFixed(2).replace('.', ','); }
+    if (!(r && r.ok && (r.litros || r.valor))) box('veiMsg', 'Não consegui ler o cupom. Digite litros e valor.', 'aviso');
+  }
+});
+$('veiOk').addEventListener('click', async () => {
+  const m = VE.modo, b = $('veiOk'), km = $('veiKm').value.replace(/\D/g, '');
+  if (m === 'retirar' && !$('veiSel').value) return box('veiMsg', 'Escolha o veículo.', 'erro');
+  if (!km) return box('veiMsg', 'Informe o km do painel.', 'erro');
+  if (m !== 'abastecer' && !VE.painel) return box('veiMsg', 'Tire a foto do painel.', 'erro');
+  if (m !== 'abastecer' && !VE.lat.length) return box('veiMsg', 'Tire pelo menos uma foto do veículo.', 'erro');
+  if (m === 'abastecer' && !VE.cupom) return box('veiMsg', 'Tire a foto do cupom.', 'erro');
+  b.disabled = true; box('veiMsg', 'Pegando a localização…', 'aviso');
+  const pos = await posAgora() || {};
+  box('veiMsg', 'Enviando as fotos… (pode levar alguns segundos)', 'aviso');
+  const base = { token: S.token, km, kmLido: VE.kmLido, lat: pos.lat, lng: pos.lng, idLocal: uuid() };
+  const r = m === 'retirar' ? await api('veicRetirar', Object.assign(base, { veic: $('veiSel').value, destino: $('veiDest').value, fotos: [VE.painel].concat(VE.lat) }), 120000)
+    : m === 'devolver' ? await api('veicDevolver', Object.assign(base, { fotos: [VE.painel].concat(VE.lat), avarias: $('veiAv').value }), 120000)
+    : await api('veicAbastecer', Object.assign(base, { litros: $('veiLitros').value, valor: $('veiValor').value, foto: VE.cupom }), 90000);
+  b.disabled = false;
+  if (!r) return box('veiMsg', 'Sem internet. Tente de novo quando tiver sinal.', 'erro');
+  if (!r.ok) return box('veiMsg', r.msg, 'erro');
+  if (r.veics) S.veiculo = { uso: r.uso, veics: r.veics };
+  salvar(); VE.modo = null; mostrarVeiculo(); box('veiMsg', ''); msgVei(r.msg);
+});
+function msgVei(t) { const d = el('div', t, 'msg ok'); $('veiStatus').append(d); setTimeout(() => d.remove(), 8000); }
+mostrarVeiculo();
 
 /* ---------- férias e afastamentos ---------- */
 async function carregarAusencias() {
