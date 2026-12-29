@@ -101,6 +101,8 @@ nav.abas button.on{color:var(--azul);box-shadow:inset 0 3px 0 var(--sol)}
 .t-Pendente{background:#fff4cc;color:#6b4a00}.t-Aprovado{background:#e7f6ee;color:var(--ok)}.t-Recusado{background:#fdecea;color:var(--erro)}
 .chk{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:14px;color:var(--ink)}.chk input{width:22px;height:22px;flex:none;margin-top:2px}
 #ateFoto{width:100%;max-height:260px;object-fit:contain;border-radius:12px;background:#f3f6f4;margin-top:10px}
+.ferLst>div{padding:8px 0;border-bottom:1px solid var(--linha)}.ferLst>div:last-child{border:0}
+.ferIt{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--linha)}.ferIt input{width:22px;height:22px;flex:none}.ferIt span{flex:1}.ferAc{display:flex;gap:6px;margin-top:6px}.ferAc button{min-height:38px;padding:6px 10px;font-size:14px;width:auto}
 .filtros2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .veiUso{background:#eef6ef;border-radius:12px;padding:10px 12px;color:var(--ink);font-size:14px}
 .perBar{display:flex;gap:6px;margin:10px 0 6px}.perBar i{flex:1;height:12px;border-radius:99px;background:#e8ecea}.perBar i.a{background:#1f9d55}.perBar i.p{background:#f2c94c}
@@ -223,6 +225,11 @@ details summary{cursor:pointer;font-weight:700;color:var(--azul);padding:6px 0}
       <div class="small" id="filaTxt" style="margin-top:6px"></div>
     </section>
 
+    <section class="card hide" id="agCard">
+      <h2>📋 Minhas atividades</h2>
+      <div class="lista" id="agLista"></div>
+    </section>
+
     <section class="card perPerg hide" id="perPerg">
       <h2>Vai dormir fora de Ipuã hoje?</h2>
       <p class="small" style="margin-top:0">Você bateu a saída numa obra fora da cidade. Se vai pernoitar aí, confirme para contar na diária de viagem da semana.</p>
@@ -264,6 +271,29 @@ details summary{cursor:pointer;font-weight:700;color:var(--azul);padding:6px 0}
         <div id="veiMsg"></div>
       </div>
       <input type="file" id="veiCam" accept="image/*" capture="environment" class="hide">
+    </section>
+
+    <section class="card" id="ferCard">
+      <h2>🧰 Ferramentas comigo</h2>
+      <div class="ferLst" id="ferMinhas"></div>
+      <button type="button" class="sec" id="ferPegarBtn" style="margin-top:8px">Pegar ferramenta</button>
+      <div id="ferPegarBox" class="hide" style="margin-top:10px">
+        <label for="ferBusca">Ferramentas disponíveis</label><input id="ferBusca" placeholder="Buscar (nome, modelo, nº)">
+        <div id="ferDisp" style="max-height:260px;overflow:auto;margin-top:6px"></div>
+        <label for="ferObra">Obra / destino (opcional)</label><input id="ferObra">
+        <div class="botoes" style="margin-top:10px"><button type="button" class="prim" id="ferPegarOk">Confirmar retirada</button><button type="button" class="sec" id="ferPegarCancel">Cancelar</button></div>
+      </div>
+      <div id="ferAcaoBox" class="hide" style="margin-top:10px;border-top:1px solid var(--linha);padding-top:10px">
+        <h3 id="ferAcaoTit" style="margin:0 0 8px;font-size:16px"></h3>
+        <div id="ferDevBox"><label>Como está a ferramenta?</label>
+          <div class="snna" style="grid-template-columns:1fr 1fr"><button type="button" class="S on" id="ferEstOk">Funcionando</button><button type="button" class="N" id="ferEstDef">Com defeito</button></div>
+          <label for="ferObs">Observação (obrigatória se tiver defeito)</label><textarea id="ferObs" rows="2" style="width:100%;font:inherit;padding:10px;border:1.5px solid #cdd7e2;border-radius:10px"></textarea>
+          <button type="button" class="fotoBtn" id="ferFotoBtn">📷 Foto (opcional)</button><div class="thumbs" id="ferTh"></div></div>
+        <div id="ferPassBox"><label for="ferPara">Passar para</label><select id="ferPara"></select></div>
+        <div class="botoes" style="margin-top:10px"><button type="button" class="prim" id="ferAcaoOk">Confirmar</button><button type="button" class="sec" id="ferAcaoCancel">Cancelar</button></div>
+      </div>
+      <div id="ferMsg"></div>
+      <input type="file" id="ferCam" accept="image/*" capture="environment" class="hide">
     </section>
 
     <section class="card"><details id="ajDet"><summary>Esqueceu de bater o ponto? Pedir ajuste</summary>
@@ -448,7 +478,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--azul);padding:6px 0}
 <script>
 {
 /* ====== CONFIGURAÇÃO: cole aqui a URL do App da Web do Apps Script ====== */
-const APP_VER = 26;   // sobe junto com version.json a cada publicação
+const APP_VER = 27;   // sobe junto com version.json a cada publicação
 const API_URL = 'https://script.google.com/macros/s/AKfycbwEwXTe5AM5sa--2uejDj_CQi6NfHvwDwHYtlEnsYEqDVaAq_vZhputuggq0YbU3wUY0g/exec';
 /* ======================================================================== */
 
@@ -610,6 +640,8 @@ async function ping() {
   if (r.ranking) { S.ranking = r.ranking; mostrarRankTopo(); }
   if (r.pernoite) { S.pernoite = r.pernoite; mostrarPernoite(); }
   if (r.veiculo) { S.veiculo = r.veiculo; if (!VE.modo) mostrarVeiculo(); }
+  if (r.ferramentas) { S.ferramentas = r.ferramentas; if ($('ferPegarBox').classList.contains('hide') && $('ferAcaoBox').classList.contains('hide')) mostrarFerramentas(); }
+  if (r.agenda) { S.agenda = r.agenda; mostrarAgenda(); }
   if (r.termo) S.termo = Object.assign({}, S.termo, r.termo, { texto: r.termo.texto || (S.termo && S.termo.texto) });
   if (r.tokenInvalido) { S.token = null; salvar(); msg('Este celular foi desativado. Ative novamente.', 'erro'); }
   if (r.hoje) r.hoje.forEach(x => { const h = S.hist.find(y => y.idLocal === x.idLocal); if (h) h.status = x.status; });
@@ -805,6 +837,7 @@ async function carregarOS() {
     c.append(t);
     if (!fim) c.onclick = () => abrirOS(o.num); L.append(c);
   });
+  if (OSV.abrir) { const n = OSV.abrir; OSV.abrir = null; if (OSV.lista.some(o => o.num === n)) abrirOS(n); }
 }
 function abrirOS(num) {
   OSV.atual = OSV.lista.find(o => o.num === num); if (!OSV.atual) return;
@@ -1078,6 +1111,97 @@ $('veiOk').addEventListener('click', async () => {
 });
 function msgVei(t) { const d = el('div', t, 'msg ok'); $('veiStatus').append(d); setTimeout(() => d.remove(), 8000); }
 mostrarVeiculo();
+
+/* ---------- agenda do dia ---------- */
+function mostrarAgenda() {
+  const a = S.agenda || [], c = $('agCard'), L = $('agLista');
+  c.classList.toggle('hide', !S.token || !a.length); L.innerHTML = '';
+  a.forEach(x => {
+    const d = el('div'), i = el('span');
+    i.append(el('b', (x.quando === 'atrasada' ? '⚠ ' : '') + x.cliente + (x.cidade ? ' – ' + x.cidade : '')), el('br'),
+      el('small', (x.quando === 'hoje' ? 'Hoje' : x.quando === 'amanhã' ? 'Amanhã' : 'Atrasada (' + x.data + ')') + ' · ' + x.servico + ' · OS ' + x.num + (x.falta ? ' · faltam ' + x.falta + ' itens' : '')));
+    const b = el('button', 'Abrir', 'sec'); b.type = 'button'; b.style.width = 'auto'; b.style.minHeight = '38px';
+    b.onclick = () => { OSV.abrir = x.num; mostrarAba('servicos'); };
+    d.append(i, b); L.append(d);
+  });
+}
+mostrarAgenda();
+
+/* ---------- ferramentas ---------- */
+const FE = { sel: new Set(), acao: null, id: null, estado: 'ok', foto: null };
+function mostrarFerramentas() {
+  const f = S.ferramentas, c = $('ferCard');
+  if (!S.token || !f) { c.classList.add('hide'); return; }
+  c.classList.remove('hide');
+  const L = $('ferMinhas'); L.innerHTML = '';
+  if (!f.minhas.length) L.append(el('span', 'Nenhuma ferramenta registrada com você.', 'small'));
+  f.minhas.forEach(x => {
+    const d = el('div'), i = el('span'); d.style.flexWrap = 'wrap';
+    i.append(el('b', x.nome), el('br'), el('small', [x.modelo, x.serie ? 'nº ' + x.serie : '', 'desde ' + x.desde.slice(0, 5), x.obra].filter(Boolean).join(' · ')));
+    const ac = el('div', null, 'ferAc');
+    const b1 = el('button', 'Devolver', 'sec'); b1.type = 'button'; b1.onclick = () => abrirFer('devolver', x);
+    const b2 = el('button', 'Passar p/ colega', 'sec'); b2.type = 'button'; b2.onclick = () => abrirFer('passar', x);
+    ac.append(b1, b2); d.append(i, ac); L.append(d);
+  });
+  $('ferPegarBtn').disabled = !f.disponiveis.length;
+  $('ferPegarBtn').textContent = f.disponiveis.length ? 'Pegar ferramenta' : 'Nenhuma ferramenta disponível no estoque';
+}
+function desenharDisp() {
+  const q = $('ferBusca').value.trim().toLowerCase(), D = $('ferDisp'); D.innerHTML = '';
+  (S.ferramentas.disponiveis || []).filter(x => !q || [x.nome, x.modelo, x.serie, x.cat].join(' ').toLowerCase().includes(q)).forEach(x => {
+    const l = el('label', null, 'ferIt'), cb = el('input'); cb.type = 'checkbox'; cb.checked = FE.sel.has(x.id);
+    cb.onchange = () => { cb.checked ? FE.sel.add(x.id) : FE.sel.delete(x.id); $('ferPegarOk').textContent = 'Confirmar retirada' + (FE.sel.size ? ' (' + FE.sel.size + ')' : ''); };
+    const t = el('span'); t.append(el('b', x.nome), el('br'), el('small', [x.modelo, x.serie ? 'nº ' + x.serie : '', x.cat].filter(Boolean).join(' · ')));
+    l.append(cb, t); D.append(l);
+  });
+}
+$('ferPegarBtn').addEventListener('click', () => { FE.sel.clear(); $('ferBusca').value = ''; $('ferObra').value = ''; $('ferPegarOk').textContent = 'Confirmar retirada'; desenharDisp(); $('ferPegarBox').classList.remove('hide'); $('ferAcaoBox').classList.add('hide'); });
+$('ferBusca').addEventListener('input', desenharDisp);
+$('ferPegarCancel').addEventListener('click', () => $('ferPegarBox').classList.add('hide'));
+$('ferPegarOk').addEventListener('click', async () => {
+  if (!FE.sel.size) return box('ferMsg', 'Marque a(s) ferramenta(s).', 'erro');
+  const b = $('ferPegarOk'); b.disabled = true; box('ferMsg', 'Enviando…', 'aviso');
+  const r = await api('ferPegar', { token: S.token, ids: [...FE.sel], obra: $('ferObra').value }, 40000); b.disabled = false;
+  if (!r) return box('ferMsg', 'Sem internet. Tente de novo.', 'erro');
+  box('ferMsg', r.msg, r.ok ? 'ok' : 'erro');
+  if (r.minhas) { S.ferramentas = { minhas: r.minhas, disponiveis: r.disponiveis }; salvar(); }
+  if (r.ok) $('ferPegarBox').classList.add('hide');
+  mostrarFerramentas();
+});
+function abrirFer(acao, x) {
+  Object.assign(FE, { acao, id: x.id, estado: 'ok', foto: null });
+  $('ferPegarBox').classList.add('hide'); $('ferAcaoBox').classList.remove('hide');
+  $('ferAcaoTit').textContent = (acao === 'devolver' ? 'Devolver ' : 'Passar ') + x.nome;
+  $('ferDevBox').classList.toggle('hide', acao !== 'devolver'); $('ferPassBox').classList.toggle('hide', acao !== 'passar');
+  $('ferObs').value = ''; $('ferTh').innerHTML = ''; estadoFer('ok');
+  if (acao === 'passar') { const s2 = $('ferPara'); s2.innerHTML = ''; s2.append(el('option', 'Escolha o colega…')); s2.options[0].value = '';
+    (S.colabs || []).filter(c => c.id !== S.colabId).forEach(c => { const o = el('option', c.nome.split(' ')[0]); o.value = c.id; s2.append(o); }); }
+  $('ferAcaoBox').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function estadoFer(e) { FE.estado = e; $('ferEstOk').classList.toggle('on', e === 'ok'); $('ferEstDef').classList.toggle('on', e === 'defeito'); }
+$('ferEstOk').addEventListener('click', () => estadoFer('ok'));
+$('ferEstDef').addEventListener('click', () => estadoFer('defeito'));
+$('ferFotoBtn').addEventListener('click', () => { $('ferCam').value = ''; $('ferCam').click(); });
+$('ferCam').addEventListener('change', async () => {
+  const f = $('ferCam').files[0]; if (!f) return;
+  try { FE.foto = (await reduzirFoto(f)).split(',')[1]; const s2 = el('span'), im = el('img'); im.src = 'data:image/jpeg;base64,' + FE.foto; s2.append(im); $('ferTh').innerHTML = ''; $('ferTh').append(s2); } catch (e) { box('ferMsg', 'Não foi possível ler a foto.', 'erro'); }
+});
+$('ferAcaoCancel').addEventListener('click', () => $('ferAcaoBox').classList.add('hide'));
+$('ferAcaoOk').addEventListener('click', async () => {
+  const b = $('ferAcaoOk');
+  if (FE.acao === 'devolver' && FE.estado === 'defeito' && $('ferObs').value.trim().length < 3) return box('ferMsg', 'Descreva o defeito.', 'erro');
+  if (FE.acao === 'passar' && !$('ferPara').value) return box('ferMsg', 'Escolha o colega.', 'erro');
+  b.disabled = true; box('ferMsg', 'Enviando…', 'aviso');
+  const r = FE.acao === 'devolver' ? await api('ferDevolver', { token: S.token, id: FE.id, estado: FE.estado, obs: $('ferObs').value, foto: FE.foto }, 60000)
+    : await api('ferPassar', { token: S.token, id: FE.id, para: $('ferPara').value }, 40000);
+  b.disabled = false;
+  if (!r) return box('ferMsg', 'Sem internet. Tente de novo.', 'erro');
+  box('ferMsg', r.msg, r.ok ? 'ok' : 'erro');
+  if (r.minhas) { S.ferramentas = { minhas: r.minhas, disponiveis: r.disponiveis }; salvar(); }
+  if (r.ok) $('ferAcaoBox').classList.add('hide');
+  mostrarFerramentas();
+});
+mostrarFerramentas();
 
 /* ---------- férias e afastamentos ---------- */
 async function carregarAusencias() {

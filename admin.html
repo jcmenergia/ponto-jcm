@@ -76,6 +76,7 @@ nav.abas .n{position:absolute;top:3px;right:3px;min-width:18px;padding:0 5px;bor
       <button type="button" data-t="hoje" class="on"><i aria-hidden="true">🏠</i>Hoje</button>
       <button type="button" data-t="servicos"><i aria-hidden="true">🛠️</i>Serviços<span class="n hide" id="nOS"></span></button>
       <button type="button" data-t="veiculos"><i aria-hidden="true">🚗</i>Veículos<span class="n hide" id="nVei"></span></button>
+      <button type="button" data-t="ferramentas"><i aria-hidden="true">🧰</i>Ferramentas<span class="n hide" id="nFer"></span></button>
       <button type="button" data-t="pontos"><i aria-hidden="true">📍</i>Pontos<span class="n hide" id="nSusp"></span></button>
       <button type="button" data-t="ajustes"><i aria-hidden="true">✏️</i>Ajustes<span class="n hide" id="nAj"></span></button>
       <button type="button" data-t="atestados"><i aria-hidden="true">🩺</i>Atestados<span class="n hide" id="nAte"></span></button>
@@ -99,6 +100,7 @@ nav.abas .n{position:absolute;top:3px;right:3px;min-width:18px;padding:0 5px;bor
         <button class="kpi" type="button" data-ir="pernoites"><b id="kPer">–</b><span class="small">Pernoites para aprovar</span></button>
         <button class="kpi" type="button" data-ir="servicos"><b id="kOS">–</b><span class="small">OS para aprovar</span></button>
         <button class="kpi" type="button" data-ir="veiculos"><b id="kVei">–</b><span class="small">Alertas de veículos</span></button>
+        <button class="kpi" type="button" data-ir="ferramentas"><b id="kFer">–</b><span class="small">Ferramentas p/ conferir</span></button>
         <button class="kpi" type="button" data-ir="alertas"><b id="kAl">–</b><span class="small">Alertas de jornada (7 dias)</span></button>
         <button class="kpi" type="button" data-ir="obras"><b id="kObras">–</b><span class="small">Obras ativas</span></button>
       </div>
@@ -216,17 +218,37 @@ nav.abas .n{position:absolute;top:3px;right:3px;min-width:18px;padding:0 5px;bor
       <section class="card"><h2>Abastecimentos do mês</h2><div class="lista" id="veiAbs"></div></section>
     </div>
 
+    <!-- FERRAMENTAS -->
+    <div data-aba="ferramentas" class="hide">
+      <section class="card"><h2>Ferramentas e equipamentos</h2>
+        <div class="filtros"><div><label for="ferBusca">Buscar</label><input id="ferBusca" placeholder="nome, modelo, nº, colaborador"></div>
+          <div><label for="ferFiltro">Situação</label><select id="ferFiltro"><option value="">Todas</option><option>Disponível</option><option>Com colaborador</option><option>Em manutenção</option><option>Baixada</option></select></div></div>
+        <div class="lista" id="ferLista" style="margin-top:8px"><span class="small">Carregando…</span></div>
+        <button type="button" class="sec" id="ferNovo" style="margin-top:8px">+ Cadastrar ferramenta</button>
+        <div id="ferEdit" class="hide" style="margin-top:10px;border-top:1px solid var(--linha);padding-top:10px">
+          <h2 id="ferEditTit">Ferramenta</h2>
+          <div class="filtros"><div><label for="feNome">Nome</label><input id="feNome" placeholder="Ex.: Alicate amperímetro"></div><div><label for="feCat">Categoria</label><select id="feCat"></select></div></div>
+          <div class="filtros"><div><label for="feModelo">Marca / modelo</label><input id="feModelo"></div><div><label for="feSerie">Nº de série / patrimônio</label><input id="feSerie"></div></div>
+          <div class="filtros"><div><label for="feValor">Valor (R$)</label><input id="feValor" inputmode="decimal"></div><div id="feQtdBox"><label for="feQtd">Quantidade (iguais)</label><input id="feQtd" type="number" min="1" max="50" value="1"></div></div>
+          <label for="feObs">Observações</label><input id="feObs">
+          <div class="acoes" style="display:flex;gap:8px;margin-top:10px"><button type="button" class="prim" id="feSalvar">Salvar</button><button type="button" class="sec" id="feCancelar">Cancelar</button></div>
+        </div><div id="ferMsgA"></div></section>
+      <section class="card"><h2>Quem está com o quê</h2><div class="lista" id="ferColab"></div></section>
+      <section class="card"><h2>Últimas movimentações</h2><div class="lista" id="ferMovs"></div><div id="ferFotos" class="thumbsA" style="margin-top:8px"></div></section>
+    </div>
+
     <!-- SERVIÇOS (OS) -->
     <div data-aba="servicos" class="hide">
       <section class="card"><h2>Nova ordem de serviço</h2>
-        <p class="small" style="margin-top:0">Escreva (ou fale pelo microfone do teclado) como mandaria no WhatsApp. Ex.: <i>Amanhã Giovani, William e Tiago instalar as placas do Valdir em Sales Oliveira</i></p>
+        <p class="small" style="margin-top:0">Escreva (ou fale pelo microfone do teclado) como mandaria no WhatsApp. Ex.: <i>Amanhã Giovani, William e Tiago instalar as placas do Valdir em Sales Oliveira</i> ou <i>Hoje Tiago manutenção preventiva na cabine da Syngenta em Uberlândia</i></p>
         <textarea id="osFrase" rows="3" style="width:100%;font:inherit;padding:10px;border:1.5px solid #cdd7e2;border-radius:10px"></textarea>
         <button class="prim" type="button" id="osInterp" style="margin-top:8px">Gerar OS</button>
         <div id="osPrev" class="hide" style="margin-top:12px">
           <div class="filtros"><div><label for="osData">Data</label><input id="osData"></div><div><label for="osCli">Cliente</label><input id="osCli"></div></div>
           <label for="osCid">Cidade</label><input id="osCid">
           <label>Equipe</label><div id="osEq" style="display:flex;flex-wrap:wrap;gap:6px 14px"></div>
-          <p class="small">Serviço: Instalação de sistema fotovoltaico (checklist padrão)</p>
+          <label for="osServ">Serviço</label><input id="osServ">
+          <label for="osModelo">Checklist</label><select id="osModelo"><option value="fv">Instalação fotovoltaica (strings, CA, etiquetas)</option><option value="geral">Serviço geral / manutenção (fotos antes, durante e depois)</option></select>
           <button class="prim" type="button" id="osEnviar">Enviar OS para a equipe</button>
         </div><div id="osMsgA"></div></section>
       <section class="card"><h2>Ordens de serviço</h2><div class="lista" id="osListaA"></div><div id="osMsgL"></div></section>
@@ -346,7 +368,7 @@ async function entrar() {
 function mostrar(t) {
   document.querySelectorAll('[data-aba]').forEach(x => x.classList.toggle('hide', x.dataset.aba !== t));
   document.querySelectorAll('#abas button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
-  ({ hoje: carregarHoje, pontos: carregarPontos, ajustes: carregarAjustes, atestados: carregarAtestados, obras: carregarObras, equipe: carregarEquipe, espelho: () => {}, alertas: carregarAlertas, fechamento: () => {}, ferias: carregarAus, pernoites: carregarPer, servicos: carregarOSAdm, veiculos: carregarVei, gerencial: () => {} })[t]();
+  ({ hoje: carregarHoje, pontos: carregarPontos, ajustes: carregarAjustes, atestados: carregarAtestados, obras: carregarObras, equipe: carregarEquipe, espelho: () => {}, alertas: carregarAlertas, fechamento: () => {}, ferias: carregarAus, pernoites: carregarPer, servicos: carregarOSAdm, veiculos: carregarVei, ferramentas: carregarFer, gerencial: () => {} })[t]();
 }
 $('abas').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.t) mostrar(b.dataset.t); });
 document.querySelectorAll('[data-ir]').forEach(b => b.addEventListener('click', () => {
@@ -366,8 +388,9 @@ async function carregarHoje() {
   $('kPer').textContent = r.pend.pernoites || 0; contador('nPer', r.pend.pernoites || 0);
   $('kOS').textContent = r.pend.os || 0; contador('nOS', r.pend.os || 0);
   $('kVei').textContent = r.pend.veiculos || 0; contador('nVei', r.pend.veiculos || 0);
+  $('kFer').textContent = r.pend.ferramentas || 0; contador('nFer', r.pend.ferramentas || 0);
   contador('nSusp', r.pend.suspeitos); contador('nAj', r.pend.ajustes); contador('nAte', r.pend.atestados);
-  document.querySelectorAll('.kpi').forEach((k, i) => k.classList.toggle('alerta', i < 8 && Number(k.querySelector('b').textContent) > 0));
+  document.querySelectorAll('.kpi').forEach((k, i) => k.classList.toggle('alerta', i < 9 && Number(k.querySelector('b').textContent) > 0));
   L.innerHTML = '';
   r.equipe.forEach(c => {
     const d = el('div'), a = el('div');
@@ -375,6 +398,7 @@ async function carregarHoje() {
     a.append(el('b', c.nome + ' '), el('span', c.situacao, 'tag ' + (cls == null ? 't-az' : cls)));
     if (c.obra) a.append(el('div', c.obra, 'small'));
     if (!c.celular) a.append(el('div', 'Sem celular ativo', 'small'));
+    (c.osHoje || []).forEach(t => a.append(el('div', '📋 ' + t, 'small')));
     const ch = el('div', null, 'chips');
     c.marcacoes.forEach(m => { const t = tagStatus(m.status); t.textContent = m.tipo.replace(' almoço', '') + ' ' + m.hora; ch.append(t); });
     d.append(a, ch); L.append(d);
@@ -781,6 +805,86 @@ async function fotosVei(ids, tit) {
   if (imgs.length) { const n = el('div', 'Na retirada e na devolução, a primeira foto é a do painel.', 'small'); n.style.width = '100%'; W.append(n); }
 }
 $('btnVeiMes').addEventListener('click', carregarVei);
+
+/* ---------- ferramentas ---------- */
+const FA = { dados: null, edit: null };
+async function carregarFer() {
+  const L = $('ferLista'); L.innerHTML = '<span class="small">Carregando…</span>';
+  const r = await adm('ferramentas', {}, 60000); if (!r) return;
+  if (!r.ok) { L.textContent = r.msg; return; }
+  FA.dados = r;
+  const cat = $('feCat'); if (!cat.options.length) r.cats.forEach(c => { const o = el('option', c); o.value = c; cat.append(o); });
+  desenharFer();
+  const C = $('ferColab'); C.innerHTML = '';
+  if (!r.porColab.length) C.append(el('span', 'Nenhuma ferramenta com colaboradores agora.', 'small'));
+  r.porColab.forEach(x => { const d = el('div'); d.append(el('span', x.colab + ' · ' + x.qtd + ' ferramenta(s)'), el('b', x.valor ? brl(x.valor) : '')); C.append(d); });
+  const M = $('ferMovs'); M.innerHTML = '';
+  if (!r.movs.length) M.append(el('span', 'Sem movimentações ainda.', 'small'));
+  r.movs.slice(0, 40).forEach(m => {
+    const d = el('div'), a = el('div');
+    a.append(el('b', m.fer + ' · ' + m.mov), el('div', m.em + ' · ' + m.colab + (m.para ? ' → ' + m.para : '') + (m.obra ? ' · ' + m.obra : '') + (m.estado ? ' · ' + m.estado : ''), 'small'));
+    if (m.obs) a.append(el('div', m.obs, 'small'));
+    d.append(a);
+    if (m.foto) { const b = el('button', 'Foto', 'sec'); b.type = 'button'; b.onclick = () => fotoFerAdm(m.foto, m.fer + ' · ' + m.mov); d.append(b); }
+    M.append(d);
+  });
+}
+function desenharFer() {
+  const r = FA.dados, L = $('ferLista'), q = $('ferBusca').value.trim().toLowerCase(), fs = $('ferFiltro').value; L.innerHTML = '';
+  const lst = r.lista.filter(f => (!fs || f.sit === fs) && (fs === 'Baixada' || f.ativo || !fs) && (!q || [f.id, f.nome, f.modelo, f.serie, f.com, f.cat].join(' ').toLowerCase().includes(q)));
+  if (!r.lista.length) L.append(el('span', 'Nenhuma ferramenta cadastrada. Use "+ Cadastrar ferramenta".', 'small'));
+  else if (!lst.length) L.append(el('span', 'Nada encontrado.', 'small'));
+  lst.forEach(f => {
+    const d = el('div'), a = el('div'), ac = el('div', null, 'acoes');
+    a.append(el('b', f.id + ' · ' + f.nome), el('div', [f.cat, f.modelo, f.serie ? 'nº ' + f.serie : '', f.valor ? brl(f.valor) : ''].filter(Boolean).join(' · '), 'small'));
+    const cls = { 'Disponível': 't-ok', 'Com colaborador': 't-az', 'Em manutenção': 't-er', 'Baixada': '' }[f.sit];
+    const t = el('span', f.sit === 'Com colaborador' ? 'Com ' + f.com.split(' ')[0] + ' há ' + f.dias + ' dia(s)' : f.sit, 'tag ' + (f.alerta ? 't-al' : cls)); t.style.marginTop = '4px'; a.append(t);
+    if (f.obra) a.append(el('div', 'Obra: ' + f.obra, 'small'));
+    const b = (txt, cls2, fn) => { const x = el('button', txt, cls2); x.type = 'button'; x.onclick = fn; ac.append(x); };
+    b('Editar', 'sec', () => editarFer(f));
+    if (f.sit === 'Disponível') b('Entregar', 'sec', () => entregarFer(f));
+    if (f.sit === 'Com colaborador') b('Recolher', 'sec', () => situacaoFer(f, 'recolher', 'Recolher ' + f.nome + ' (está com ' + f.com + ') para o estoque?'));
+    if (f.sit === 'Em manutenção') b('Voltou do conserto', 'prim', () => situacaoFer(f, 'disponivel', null));
+    if (f.sit !== 'Em manutenção' && f.sit !== 'Baixada') b('Manutenção', 'sec', () => situacaoFer(f, 'manutencao', 'Enviar ' + f.nome + ' para manutenção?'));
+    if (f.sit !== 'Baixada') b('Baixar', 'perigo', () => situacaoFer(f, 'baixar', 'Dar baixa em ' + f.nome + ' (perda, furto ou descarte)? Ela sai da lista de disponíveis.'));
+    d.append(a, ac); L.append(d);
+  });
+}
+$('ferBusca').addEventListener('input', () => FA.dados && desenharFer());
+$('ferFiltro').addEventListener('change', () => FA.dados && desenharFer());
+function editarFer(f) {
+  FA.edit = f ? f.id : 'novo'; $('ferEdit').classList.remove('hide'); $('feQtdBox').classList.toggle('hide', !!f);
+  $('ferEditTit').textContent = f ? 'Editar ' + f.id : 'Nova ferramenta';
+  $('feNome').value = f ? f.nome : ''; $('feCat').value = f ? (f.cat || 'Outros') : 'Medição'; $('feModelo').value = f ? f.modelo : ''; $('feSerie').value = f ? f.serie : '';
+  $('feValor').value = f && f.valor ? String(f.valor).replace('.', ',') : ''; $('feObs').value = f ? f.obs : ''; $('feQtd').value = 1;
+  $('ferEdit').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+$('ferNovo').addEventListener('click', () => editarFer(null));
+$('feCancelar').addEventListener('click', () => $('ferEdit').classList.add('hide'));
+$('feSalvar').addEventListener('click', async () => {
+  const campos = { nome: $('feNome').value, cat: $('feCat').value, modelo: $('feModelo').value, serie: $('feSerie').value, valor: $('feValor').value, obs: $('feObs').value, qtd: $('feQtd').value };
+  box('ferMsgA', 'Salvando…', 'aviso');
+  const r = await adm('ferSalvar', { id: FA.edit, campos }); if (!r) return;
+  box('ferMsgA', r.msg, r.ok ? 'ok' : 'erro'); if (r.ok) { $('ferEdit').classList.add('hide'); carregarFer(); }
+});
+async function situacaoFer(f, acao, pergunta) {
+  if (pergunta && !confirm(pergunta)) return;
+  const r = await adm('ferSituacao', { id: f.id, acao }); if (!r) return;
+  box('ferMsgA', r.msg, r.ok ? 'ok' : 'erro'); if (r.ok) carregarFer();
+}
+async function entregarFer(f) {
+  const nomes = FA.dados.colabs.map((c, i) => (i + 1) + ' - ' + c.nome.split(' ')[0]).join('\n');
+  const k = prompt('Entregar ' + f.nome + ' para quem? Digite o número:\n' + nomes); if (!k) return;
+  const c = FA.dados.colabs[Number(k) - 1]; if (!c) return box('ferMsgA', 'Número inválido.', 'erro');
+  const r = await adm('ferSituacao', { id: f.id, acao: 'entregar', para: c.id }); if (!r) return;
+  box('ferMsgA', r.msg, r.ok ? 'ok' : 'erro'); if (r.ok) carregarFer();
+}
+async function fotoFerAdm(id, tit) {
+  const W = $('ferFotos'); W.innerHTML = ''; W.append(el('div', 'Carregando foto…', 'small'));
+  const r = await adm('ferFoto', { foto: id }, 60000); W.innerHTML = '';
+  if (!r || !r.ok) { W.append(el('div', 'Foto não encontrada.', 'small')); return; }
+  const im = el('img'); im.src = 'data:image/jpeg;base64,' + r.b64; W.append(el('div', tit, 'small'), im); W.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
 /* ---------- ordens de serviço ---------- */
 function abrirPdfAdm(b64, nome) {
   const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
@@ -792,14 +896,14 @@ $('osInterp').addEventListener('click', async () => {
   box('osMsgA', 'Interpretando…', 'aviso');
   const r = await adm('osInterpretar', { texto: t }); if (!r) return; if (!r.ok) return box('osMsgA', r.msg, 'erro');
   box('osMsgA'); const p = r.prev; $('osPrev').classList.remove('hide');
-  $('osData').value = p.data; $('osCli').value = p.cliente; $('osCid').value = p.cidade;
+  $('osData').value = p.data; $('osCli').value = p.cliente; $('osCid').value = p.cidade; $('osServ').value = p.servico || ''; $('osModelo').value = p.modelo || 'fv';
   const E = $('osEq'); E.innerHTML = ''; const sel = p.equipe.map(e => e.id);
   r.colabs.forEach(c => { const l = el('label'), i = el('input'); i.type = 'checkbox'; i.value = c.id; i.checked = sel.indexOf(c.id) >= 0; i.style.width = 'auto'; l.style.cssText = 'display:flex;gap:6px;align-items:center;margin:0;color:var(--ink)'; l.append(i, document.createTextNode(c.nome.split(' ')[0])); E.append(l); });
 });
 $('osEnviar').addEventListener('click', async () => {
   const eq = [...$('osEq').querySelectorAll('input:checked')].map(i => i.value);
   box('osMsgA', 'Enviando…', 'aviso');
-  const r = await adm('osCriar', { data: $('osData').value.trim(), cliente: $('osCli').value.trim(), cidade: $('osCid').value.trim(), equipe: eq, texto: $('osFrase').value.trim() });
+  const r = await adm('osCriar', { data: $('osData').value.trim(), cliente: $('osCli').value.trim(), cidade: $('osCid').value.trim(), servico: $('osServ').value.trim(), modelo: $('osModelo').value, equipe: eq, texto: $('osFrase').value.trim() });
   if (!r) return; box('osMsgA', r.msg, r.ok ? 'ok' : 'erro');
   if (r.ok) { $('osPrev').classList.add('hide'); $('osFrase').value = ''; carregarOSAdm(); }
 });
@@ -809,7 +913,7 @@ async function carregarOSAdm() {
   L.innerHTML = ''; if (!r.lista.length) { L.append(el('span', 'Nenhuma OS criada ainda.', 'small')); return; }
   r.lista.forEach(o => {
     const d = el('div'), a = el('div'), ac = el('div', null, 'acoes');
-    a.append(el('b', 'OS ' + o.num + ' · ' + o.cliente), el('div', (o.cidade ? o.cidade + ' · ' : '') + o.data + ' · ' + o.equipe, 'small'));
+    a.append(el('b', 'OS ' + o.num + ' · ' + o.cliente), el('div', (o.cidade ? o.cidade + ' · ' : '') + o.data + ' · ' + o.equipe, 'small'), el('div', o.servico || '', 'small'));
     a.append(el('div', o.status === 'Concluída' ? 'Concluída em ' + o.concluida + ' — aguardando sua aprovação' : o.status === 'Aprovada' ? 'Aprovada — relatório no Drive' : o.status + (o.pend ? ' · faltam ' + o.pend + ' itens' : ''), 'small'));
     if (o.obsEquipe) a.append(el('div', 'Equipe: ' + o.obsEquipe, 'small'));
     const tg = el('span', o.status, 'tag ' + (o.status === 'Aprovada' ? 't-ok' : o.status === 'Concluída' ? 't-al' : o.status === 'Devolvida' ? 't-er' : '')); ac.append(tg);
